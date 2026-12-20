@@ -817,7 +817,7 @@
         <div class="flex items-center gap-2 flex-wrap">
           <label class="text-xs font-semibold text-[#424245] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/[0.04]" title="선택 인원을 이 기준 인원으로 나누어 예상 분반 수를 올림 계산합니다">
             분반 기준
-            <input type="number" id="classSizeInput" value="25" min="10" max="40" onchange="renderAggregateView()" class="w-11 text-center font-semibold bg-white border border-black/10 rounded-lg px-1 py-0.5" />명
+            <input type="number" id="classSizeInput" value="25" min="10" max="40" onchange="onClassSizeChange()" class="w-11 text-center font-semibold bg-white border border-black/10 rounded-lg px-1 py-0.5" />명
           </label>
           <label class="text-xs font-semibold text-[#424245] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-900" title="이 인원 이하로 선택한 과목을 소수선택(폐강 주의)으로 표시합니다">
             소수 기준 ≤
@@ -843,7 +843,28 @@
         </button>
       </div>
 
-      <div id="aggMainContent" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div id="aggDataShell" class="space-y-5">
+        <!-- 수요조사 집계 3단계 업무 서브탭 -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="segmented-nav flex-wrap" id="aggSubTabBar">
+            <button type="button" data-sub="overview" onclick="setAggSubTab('overview')" class="nav-pill active">
+              ① 수요 · 시수 · 충돌 분석
+            </button>
+            <button type="button" data-sub="compare" onclick="setAggSubTab('compare')" class="nav-pill">
+              ② 1·2차 변동 비교
+              <span id="aggSubCompareBadge" class="text-[10px] px-1.5 py-[1px] rounded-full bg-black/[0.07] text-[#6e6e73] font-semibold">미설정</span>
+            </button>
+            <button type="button" data-sub="blocks" onclick="setAggSubTab('blocks')" class="nav-pill">
+              ③ 이동수업 블록(조) 초안
+              <span id="aggSubBlockBadge" class="text-[10px] px-1.5 py-[1px] rounded-full bg-[#0071e3]/10 text-[#0071e3] font-semibold">시뮬레이터</span>
+            </button>
+          </div>
+          <span class="text-[11px] text-[#6e6e73] hidden xl:inline">연간 업무 흐름: 1차 수요·시수 → 상담 후 2차 변동 비교 → 이동수업 조(A~E조) 초안 검증</span>
+        </div>
+
+        <!-- SUBTAB 1: ① 수요 · 시수 · 충돌 분석 -->
+        <div id="aggSubOverview">
+          <div id="aggMainContent" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div class="lg:col-span-7 flex flex-col gap-5">
           <div class="card-surface p-6">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -953,6 +974,135 @@
           </div>
         </div>
       </div>
+        </div>
+
+        <!-- SUBTAB 2: ② 1·2차 수요조사 변동 비교 -->
+        <div id="aggSubCompare" class="hidden space-y-5">
+          <div class="card-surface p-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="saveCurrentAsRound1Baseline()" class="px-3.5 py-2 btn-apple-primary text-xs inline-flex items-center gap-1.5">
+                현재 데이터를 1차 기준선으로 저장
+              </button>
+              <button type="button" onclick="document.getElementById('round1JsonInput').click()" class="px-3.5 py-2 btn-apple-tint text-xs">
+                1차 스냅샷(.json) 불러오기
+              </button>
+              <input type="file" id="round1JsonInput" accept=".json" class="hidden" onchange="importRound1BaselineJSON(event)" />
+              <button type="button" id="exportRound1Btn" onclick="exportRound1BaselineJSON()" class="px-3 py-2 btn-apple-neutral text-xs">
+                1차 기준선 백업
+              </button>
+              <button type="button" onclick="simulateRound2Changes()" class="px-3.5 py-2 rounded-xl bg-amber-500/[0.12] hover:bg-amber-500/20 text-amber-900 text-xs font-semibold transition">
+                가상 2차 변동 시뮬레이션
+              </button>
+              <button type="button" id="restoreRound1Btn" onclick="restoreRound1ToCurrent()" class="hidden px-3 py-2 btn-apple-neutral text-xs">
+                1차 데이터로 되돌리기
+              </button>
+            </div>
+            <button type="button" onclick="exportRoundCompareCSV()" class="px-3.5 py-2 btn-apple-neutral text-xs">
+              변동 비교 CSV
+            </button>
+          </div>
+
+          <div id="compareNoBaselineBox" class="card-surface p-10 text-center space-y-3">
+            <h3 class="text-base font-bold text-[#1d1d1f] m-0">아직 저장된 1차 조사 기준선이 없습니다</h3>
+            <p class="text-xs text-[#6e6e73] max-w-lg mx-auto leading-relaxed">
+              1차 예비조사 데이터를 불러온 상태에서 <strong>[현재 데이터를 1차 기준선으로 저장]</strong>을 누른 뒤, 상담 후 2차 조사 데이터를 불러오면 과목별 증감·분반 변화·변경 학생 명단이 자동으로 대조됩니다.
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button type="button" onclick="saveCurrentAsRound1Baseline()" class="px-4 py-2.5 btn-apple-primary text-xs">현재 데이터를 1차 기준선으로 저장</button>
+              <button type="button" onclick="simulateRound2Changes()" class="px-4 py-2.5 btn-apple-tint text-xs">바로 체험: 가상 1차→2차 변동 시뮬레이션</button>
+            </div>
+          </div>
+
+          <div id="compareActiveContent" class="hidden space-y-5">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="compareKpiGrid"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div class="lg:col-span-7 card-surface p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">과목별 1차 → 2차 희망 인원 · 분반 변동</h3>
+                    <p id="compareBaselineMetaText" class="text-[11px] text-[#6e6e73] mt-0.5 mb-0"></p>
+                  </div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#424245] cursor-pointer">
+                      <input type="checkbox" id="compareChangedOnlyChk" onchange="renderCompareSubTab()" class="rounded accent-[#0071e3]" />
+                      변동 과목만
+                    </label>
+                    <div class="flex gap-1 flex-wrap" id="compareSemFilterBtns">
+                      <button type="button" data-csem="all" onclick="setCompareSemFilter('all')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1d1d1f] text-white">전체</button>
+                      <button type="button" data-csem="2-1" onclick="setCompareSemFilter('2-1')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/[0.05] text-[#424245]">2-1</button>
+                      <button type="button" data-csem="2-2" onclick="setCompareSemFilter('2-2')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/[0.05] text-[#424245]">2-2</button>
+                      <button type="button" data-csem="3-1" onclick="setCompareSemFilter('3-1')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/[0.05] text-[#424245]">3-1</button>
+                      <button type="button" data-csem="3-2" onclick="setCompareSemFilter('3-2')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/[0.05] text-[#424245]">3-2</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="compareSubjectTableWrap" class="divide-y divide-black/[0.06] max-h-[520px] overflow-y-auto pr-1 text-xs"></div>
+              </div>
+
+              <div class="lg:col-span-5 card-surface p-6">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">선택 변경 · 신규 · 이탈 학생</h3>
+                  <span id="compareStudentDeltaCount" class="text-[11px] font-semibold text-[#0071e3]"></span>
+                </div>
+                <div id="compareStudentDiffList" class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1 text-xs"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBTAB 3: ③ 이동수업 블록(조) 초안 배정기 -->
+        <div id="aggSubBlocks" class="hidden space-y-5">
+          <div class="card-surface p-5 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex gap-1 flex-wrap" id="blockSemBtns">
+                  <button type="button" data-bsem="2-1" onclick="setBlockSem('2-1')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-[#1d1d1f] text-white">2-1 차년도</button>
+                  <button type="button" data-bsem="2-2" onclick="setBlockSem('2-2')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]">2-2 차년도</button>
+                  <button type="button" data-bsem="3-1" onclick="setBlockSem('3-1')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]">3-1 예비</button>
+                  <button type="button" data-bsem="3-2" onclick="setBlockSem('3-2')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]">3-2 예비</button>
+                </div>
+                <label class="text-xs font-semibold text-[#424245] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/[0.04]" title="해당 학기 이동수업 블록(조) 개수입니다. 기본값은 해당 학기 학생 선택 과목 수에 맞춰 자동 설정됩니다.">
+                  이동 블록
+                  <input type="number" id="blockCountInput" value="5" min="2" max="10" onchange="onBlockCountChange(this.value)" class="w-11 text-center font-bold bg-white border border-black/10 rounded-lg px-1 py-0.5 text-[#0071e3]" />조
+                </label>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="runAutoBlockOptimize()" class="px-4 py-2 btn-apple-primary text-xs inline-flex items-center gap-1.5">
+                  충돌 최소화 자동 배정
+                </button>
+                <button type="button" onclick="exportBlockPlanCSV()" class="px-3.5 py-2 btn-apple-neutral text-xs">
+                  블록 편성표 CSV
+                </button>
+              </div>
+            </div>
+            <div class="px-3.5 py-2.5 rounded-xl bg-[#0071e3]/[0.07] text-[#005bb5] text-[11px] leading-relaxed">
+              <strong>사전 시뮬레이터 안내:</strong> 수요조사 직후 이동수업 조(A~E조 등) 편성 가능성과 학생 시간표 충돌 인원을 미리 검증합니다. 다분반 과목은 분반별로 서로 다른 조에 배치해 충돌을 줄일 수 있으며, 교사 공강·교실 배정은 최종 시간표 프로그램과 연계해 활용하세요.
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="blockKpiGrid"></div>
+
+          <div class="card-surface p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">이동수업 블록(조)별 과목 초안 배치</h3>
+                <p class="text-[11px] text-[#6e6e73] mt-0.5 mb-0">각 과목 우측 드롭다운으로 조를 옮기면 충돌 학생 수와 배정 충족률이 즉시 다시 계산됩니다.</p>
+              </div>
+              <span id="blockBalanceNote" class="text-[11px] font-semibold text-[#6e6e73]"></span>
+            </div>
+            <div id="blockBoardGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+          </div>
+
+          <div class="card-surface p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">시간표 충돌 학생 상세 점검</h3>
+              <span id="blockConflictSummaryTag" class="text-xs font-semibold"></span>
+            </div>
+            <div id="blockConflictList" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
     </main>
 
     <!-- 데이터 출처 및 무서버 개인정보 안심 푸터 -->
@@ -1028,7 +1178,7 @@
       const SEM_LABELS = { '1-1': '1학년 1학기', '1-2': '1학년 2학기', '2-1': '2학년 1학기', '2-2': '2학년 2학기', '3-1': '3학년 1학기', '3-2': '3학년 2학기' };
       const GROUP_COLORS = {
         '국어': 'bg-rose-500/10 text-rose-700',
-        '수학': 'bg-[#eef5ff]0/10 text-[#0071e3]',
+        '수학': 'bg-[#0071e3]/10 text-[#0071e3]',
         '영어': 'bg-sky-500/10 text-sky-700',
         '사회': 'bg-amber-500/[0.12] text-amber-800',
         '과학': 'bg-emerald-500/10 text-emerald-700',
@@ -1039,7 +1189,7 @@
         '교양': 'bg-slate-500/10 text-[#6e6e73]'
       };
       const AREA_SECTIONS = [
-        { key: '기초', label: '기초 교과 · 국어 · 수학 · 영어', dot: 'bg-[#eef5ff]0' },
+        { key: '기초', label: '기초 교과 · 국어 · 수학 · 영어', dot: 'bg-[#0071e3]' },
         { key: '탐구', label: '탐구 교과 · 사회 · 과학', dot: 'bg-emerald-500' },
         { key: '생활·교양', label: '생활·교양 · 정보 · 제2외국어 · 교양', dot: 'bg-teal-500' },
         { key: '체육·예술', label: '체육 · 예술', dot: 'bg-fuchsia-500' }
@@ -1175,9 +1325,15 @@
         activeUnivName: null,
         picks: {},
         submissions: [],
+        aggSubTab: 'overview',
         aggSemFilter: 'all',
         aggHoursSem: '2-1',
         aggCoSem: '2-1',
+        baselineSnapshot: null,
+        compareSemFilter: 'all',
+        blockSem: '2-1',
+        blockCountMap: {},
+        blockAssignments: {},
         gasKey: '2026',
         gradeClassCount: null,
         includeFixedHours: true,
@@ -1221,6 +1377,9 @@
                 selectedMajors: state.selectedMajors,
                 picks: state.picks,
                 submissions: state.submissions,
+                baselineSnapshot: state.baselineSnapshot,
+                blockCountMap: state.blockCountMap,
+                blockAssignments: state.blockAssignments,
                 gradeClassCount: state.gradeClassCount,
                 savedAt: Date.now()
               };
@@ -1240,6 +1399,9 @@
             if (Array.isArray(d.selectedMajors)) state.selectedMajors = d.selectedMajors;
             if (d.picks && typeof d.picks === 'object') state.picks = d.picks;
             if (Array.isArray(d.submissions)) state.submissions = d.submissions;
+            if (d.baselineSnapshot && Array.isArray(d.baselineSnapshot.submissions)) state.baselineSnapshot = d.baselineSnapshot;
+            if (d.blockCountMap && typeof d.blockCountMap === 'object') state.blockCountMap = d.blockCountMap;
+            if (d.blockAssignments && typeof d.blockAssignments === 'object') state.blockAssignments = d.blockAssignments;
             if (d.gradeClassCount) state.gradeClassCount = d.gradeClassCount;
             return true;
           }
@@ -1544,8 +1706,10 @@
         state.picks = {};
         state.activeSemTab = getActiveSemesters(state.school)[0];
         state.submissions = buildVirtualClassForSchool(state.school);
-        state.gradeClassCount = null;
+        state.gradeClassCount = null; state.blockAssignments = {};
+        state.aggClassFilter = 'all'; state.aggErrorsOnly = false; state.baselineSnapshot = null; state.blockAssignments = {}; state.blockCountMap = {};
         updateHeaderSchoolBadges();
+        scheduleAutoSave();
         if (state.view === 'student') renderStudentAll();
         if (state.view === 'builder') renderBuilderAll();
         if (state.view === 'aggregate') renderAggregateView();
@@ -1639,6 +1803,7 @@
         state.activeUnivMajor = state.selectedMajors[0] || null;
         state.activeUnivName = null;
         renderStudentAll();
+        scheduleAutoSave();
         showToast(`희망학과 조합(${state.selectedMajors.join(' · ')})을 비교합니다.`);
       };
 
@@ -2236,7 +2401,7 @@
                 const firstSem = (it.sems && it.sems[0]) || '';
                 const safeName = escJsArg(it.name);
                 return `
-                  <span class="inline-flex items-center rounded-xl border ${isMulti ? 'bg-white border-[#0071e3]/30/80 text-[#1d1d1f]' : 'bg-white/90 border-amber-300/60 text-[#1d1d1f]'} text-[11px] font-semibold overflow-hidden shadow-sm">
+                  <span class="inline-flex items-center rounded-xl border ${isMulti ? 'bg-white border-[#0071e3]/35 text-[#1d1d1f]' : 'bg-white/90 border-amber-300/60 text-[#1d1d1f]'} text-[11px] font-semibold overflow-hidden shadow-sm">
                     <button type="button" onclick="openSubjectModal('${safeName}')" title="${it.majors.join(' · ')} 권장" class="px-2.5 py-1 hover:bg-black/[0.04] transition inline-flex items-center gap-1">
                       ${isMulti ? `<span class="text-[9.5px] px-1 py-[1px] rounded bg-[#4f46e5] text-white font-semibold">${it.count === inter.majors.length ? '공통' : `${it.count}학과`}</span>` : ''}
                       <span>${it.name}</span>
@@ -2354,7 +2519,7 @@
         const years = [
           { title: '1학년', badge: '공통 기초', accent: 'from-[#e8f2ff] to-[#f4f8ff]', dot: 'bg-sky-500', sems: ['1-1', '1-2'], cred: yr1Cred },
           { title: '2학년', badge: '일반 · 진로 탐색', accent: 'from-[#ecfdf5] to-[#f4fbf8]', dot: 'bg-emerald-500', sems: ['2-1', '2-2'], cred: yr2Cred },
-          { title: '3학년', badge: '진로 심화 · 융합', accent: 'from-[#f3f0ff] to-[#f8f6ff]', dot: 'bg-[#eef5ff]0', sems: ['3-1', '3-2'], cred: yr3Cred }
+          { title: '3학년', badge: '진로 심화 · 융합', accent: 'from-[#f3f0ff] to-[#f8f6ff]', dot: 'bg-[#5856d6]', sems: ['3-1', '3-2'], cred: yr3Cred }
         ];
 
         const yearColsHtml = years.map(yr => {
@@ -2675,6 +2840,7 @@
       window.clearStudentPicks = function () {
         state.picks = {};
         renderStudentAll();
+        scheduleAutoSave();
         showToast('선택 과목을 초기화했습니다.');
       };
 
@@ -2686,6 +2852,7 @@
         const res = computeSmartPicksForMajors(state.school, state.selectedMajors, { onlyRecommended: true });
         state.picks = res.picks;
         renderStudentAll();
+        scheduleAutoSave();
         const remain = Math.max(0, res.requiredTotal - res.pickedTotal);
         if (remain > 0) {
           showToast(`희망학과 권장과목 ${res.pickedTotal}개만 담았습니다! 남은 ${remain}개 빈칸은 관심 과목으로 직접 채워 보세요.`);
@@ -3086,8 +3253,8 @@ function doGet(e) {
           </div>
           <ol class="text-xs text-slate-700 space-y-1.5 pl-4 m-0 leading-relaxed">
             <li><strong>1단계:</strong> 새 구글 스프레드시트를 열고 상단 메뉴 <strong>[확장 프로그램] → [Apps Script]</strong>를 클릭합니다.</li>
-            <li><strong>2단계 (권한 승인 · 필수):</strong> 기존 코드를 지우고 아래 코드를 붙여넣어 저장(<code>Ctrl+S</code>)한 뒤, 상단 함수 선택이 <strong><code>setupSheet</code></strong>인지 확인하고 <strong>[▶ 실행]</strong>을 눌러 구글 계정 권한을 승인합니다. <span class="text-[#6e6e73]">(오류 없이 첫 줄 헤더가 자동 생성됩니다)</span></li>
-            <li><strong>3단계 (웹 앱 배포):</strong> 우측 상단 <strong>[배포] → [새 배포] → 유형: 웹 앱 → 액세스 권한: 모든 사용자</strong>로 배포하고, 발급된 <code>https://script.google.com/macros/s/.../exec</code> 주소를 복사해 빌더 또는 집계 탭에 붙여넣으세요. <span class="text-rose-600 font-bold">(코드를 수정했다면 반드시 [배포 관리 → 새 버전]으로 다시 배포해야 반영됩니다!)</span></li>
+            <li><strong>2단계 (암호 설정 & 권한 승인 · 필수):</strong> 기존 코드를 지우고 아래 코드를 붙여넣은 뒤 첫 줄 <strong><code>TEACHER_KEY = '2026'</code></strong>을 원하는 4~8자리 암호로 수정해 저장(<code>Ctrl+S</code>)하세요. 이어 상단 함수가 <strong><code>setupSheet</code></strong>인지 확인하고 <strong>[▶ 실행]</strong>을 눌러 권한을 승인합니다.</li>
+            <li><strong>3단계 (웹 앱 배포):</strong> 우측 상단 <strong>[배포] → [새 배포] → 유형: 웹 앱 → 액세스 권한: 모든 사용자</strong>로 배포하고, 발급된 <code>https://script.google.com/macros/s/.../exec</code> 주소와 2단계에서 정한 <strong>교사 조회 암호</strong>를 빌더 또는 집계 탭에 입력해 주세요. (암호는 학생 링크에 포함되지 않습니다.) <span class="text-rose-600 font-bold">(코드를 수정했다면 반드시 [배포 관리 → 새 버전]으로 다시 배포해야 반영됩니다!)</span></li>
           </ol>
           <pre id="gasCodePre" class="p-3 rounded-xl bg-[#1d1d1f] text-[#a7f3d0] font-mono text-[11px] overflow-x-auto leading-relaxed">${GAS_SCRIPT_TEMPLATE.replace(/</g, '&lt;')}</pre>
           <div class="flex justify-end gap-2">
@@ -3301,6 +3468,7 @@ function doGet(e) {
         if (existIdx >= 0) state.submissions[existIdx] = sub;
         else state.submissions.unshift(sub);
         updateHeaderSchoolBadges();
+        scheduleAutoSave();
         showToast(`${sub.num} ${sub.name} 학생의 설계안이 집계표에 반영되었습니다! (총 ${state.submissions.length}명)`);
       };
 
@@ -3333,7 +3501,7 @@ function doGet(e) {
         document.getElementById('localFileNotice').classList.toggle('hidden', window.location.protocol !== 'file:');
 
         renderBuilderAuditAndFixed();
-        renderCustomRulesList(); scheduleAutoSave();
+        renderCustomRulesList();
         renderBuilderGroups();
       }
 
@@ -3426,8 +3594,8 @@ function doGet(e) {
         }).join('') + `</div>`;
       }
 
-      window.updateFixedCourseCredits = function (sem, idx, val) { state.school.fixed[sem][idx].credits = Math.max(1, val || 3); renderBuilderAuditAndFixed(); };
-      window.removeFixedCourse = function (sem, idx) { state.school.fixed[sem].splice(idx, 1); renderBuilderAuditAndFixed(); };
+      window.updateFixedCourseCredits = function (sem, idx, val) { state.school.fixed[sem][idx].credits = Math.max(1, val || 3); renderBuilderAuditAndFixed(); scheduleAutoSave(); };
+      window.removeFixedCourse = function (sem, idx) { state.school.fixed[sem].splice(idx, 1); renderBuilderAuditAndFixed(); scheduleAutoSave(); };
       window.openAddFixedCourseModal = function (sem) {
         document.getElementById('infoModalHeader').innerHTML = `<div><span class="text-xs font-semibold text-emerald-700">${SEM_LABELS[sem]} 학교지정 과목</span><h3 class="text-lg font-bold text-[#1d1d1f] mt-0.5 mb-0">학교지정 과목 추가</h3></div>`;
         document.getElementById('infoModalBody').innerHTML = `
@@ -3473,6 +3641,7 @@ function doGet(e) {
         state.school.fixed[sem].push({ name, credits: cred });
         document.getElementById('customFixedName').value = '';
         renderBuilderAuditAndFixed();
+        scheduleAutoSave();
         showToast(`'${name}' 학교지정 과목이 추가되었습니다.`);
       };
 
@@ -3579,7 +3748,6 @@ function doGet(e) {
       window.addNewElectiveGroup = function () {
         state.school.groups.push({ id: `grp_${Date.now()}`, sem: '2-1', title: '새 선택군', pick: 1, courses: [{ name: '물리학', credits: 3 }, { name: '화학', credits: 3 }] });
         renderBuilderGroups(); renderBuilderAuditAndFixed(); scheduleAutoSave();
-        scheduleAutoSave();
       };
 
       window.openAddCourseToGroupModal = function (gIdx) {
@@ -3618,7 +3786,6 @@ function doGet(e) {
         if (idx >= 0) g.courses.splice(idx, 1);
         else g.courses.push({ name, credits: cred });
         window.filterAddCoursePool(gIdx); renderBuilderGroups(); renderBuilderAuditAndFixed(); scheduleAutoSave();
-        scheduleAutoSave();
       };
 
       window.addCustomSubjectToGroup = function (gIdx) {
@@ -3830,8 +3997,10 @@ function doGet(e) {
         state.activeSemTab = getActiveSemesters(state.school)[0];
         state.submissions = [];
 
+        state.aggClassFilter = 'all'; state.aggErrorsOnly = false; state.baselineSnapshot = null; state.blockAssignments = {}; state.blockCountMap = {};
         updateHeaderSchoolBadges();
         renderBuilderAll();
+        scheduleAutoSave();
 
         const statusBox = document.getElementById('excelParseStatus');
         const fixedTotalCnt = Object.values(fixed).flat().length;
@@ -4016,7 +4185,8 @@ function doGet(e) {
             if (!parsed.groups || !parsed.fixed) throw new Error('invalid');
             state.school = parsed; state.picks = {}; state.submissions = [];
             state.activeSemTab = getActiveSemesters(state.school)[0];
-            updateHeaderSchoolBadges(); renderBuilderAll();
+            state.aggClassFilter = 'all'; state.aggErrorsOnly = false; state.baselineSnapshot = null; state.blockAssignments = {}; state.blockCountMap = {};
+            updateHeaderSchoolBadges(); renderBuilderAll(); scheduleAutoSave();
             showToast(`${parsed.schoolName} 설정을 불러왔습니다.`);
           } catch (err) { showToast('올바른 설정 파일이 아닙니다.', true); }
         };
@@ -4048,6 +4218,8 @@ function doGet(e) {
         state.aggHoursSem = sem;
         renderAggregateView();
       };
+
+      window.onClassSizeChange = function () { state.blockAssignments = {}; renderAggregateView(); };
 
       window.setAggCoSem = function (sem) {
         state.aggCoSem = sem;
@@ -4090,7 +4262,7 @@ function doGet(e) {
 
       window.generateDemoClassForCurrentSchool = function () {
         state.submissions = buildVirtualClassForSchool(state.school);
-        state.gradeClassCount = null;
+        state.gradeClassCount = null; state.blockAssignments = {};
         updateHeaderSchoolBadges(); renderAggregateView(); scheduleAutoSave();
         showToast(`'${state.school.schoolName}' 편제표에 맞춘 가상 학급 20명을 생성했습니다!`);
       };
@@ -4210,7 +4382,7 @@ function doGet(e) {
             }
             const { merged } = mergeSubmissionsDedup([], rawItems);
             state.submissions = merged;
-            state.gradeClassCount = null;
+            state.gradeClassCount = null; state.blockAssignments = {};
             updateHeaderSchoolBadges();
             renderAggregateView();
             scheduleAutoSave();
@@ -4293,7 +4465,7 @@ function doGet(e) {
         document.getElementById('aggSchoolNameTag').innerText = state.school.schoolName;
         document.getElementById('aggEmptySchoolName').innerText = state.school.schoolName;
         document.getElementById('aggEmptyState').classList.toggle('hidden', subs.length > 0);
-        document.getElementById('aggMainContent').classList.toggle('hidden', subs.length === 0);
+        document.getElementById('aggDataShell').classList.toggle('hidden', subs.length === 0);
 
         const classSize = Math.max(10, Number(document.getElementById('classSizeInput')?.value) || 25);
         const lowLimit = Math.max(1, Number(document.getElementById('lowDemandInput')?.value) || 4);
@@ -4552,12 +4724,839 @@ function doGet(e) {
                 <div class="text-[#424245]">${escHtml((stu.majors || []).slice(0, 2).join(' · ')) || '-'}</div>
                 ${firstErr ? `<div class="text-[10.5px] text-rose-600 font-medium mt-0.5 leading-snug" title="${escHtml(v.errors.join(' / '))}">${escHtml(firstErr)}</div>` : ''}
               </td>
-              <td class="py-2.5 px-2 text-center align-top">${v.isValid ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[10px]">통과</span>' : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[10px]" title="${v.errors.join(' / ')}">오류 ${v.errors.length}</span>`}</td>
+              <td class="py-2.5 px-2 text-center align-top">${v.isValid ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[10px]">통과</span>' : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[10px]" title="${escHtml(v.errors.join(' / '))}">오류 ${v.errors.length}</span>`}</td>
               <td class="py-2.5 pl-2 text-right align-top"><button onclick="loadSubmissionToStudentView(${idx})" class="text-[#0071e3] hover:text-[#005bb5] font-semibold underline">불러오기</button></td>
             </tr>
           `;
         }).join('') : `<tr><td colspan="4" class="py-6 text-center text-[#86868b]">조건에 해당하는 학생이 없습니다.</td></tr>`;
+
+        syncAggSubTabUI();
+        renderCompareSubTab();
+        renderBlockSubTab();
       }
+
+      // =====================================================================
+      // SUBTAB NAVIGATION & 1·2차 변동 비교 & 이동수업 블록(조) 초안 배정기
+      // =====================================================================
+      window.setAggSubTab = function (sub) {
+        state.aggSubTab = sub;
+        syncAggSubTabUI();
+        if (sub === 'compare') renderCompareSubTab();
+        if (sub === 'blocks') renderBlockSubTab();
+      };
+
+      function syncAggSubTabUI() {
+        const sub = state.aggSubTab || 'overview';
+        document.querySelectorAll('#aggSubTabBar button').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.sub === sub);
+        });
+        const ov = document.getElementById('aggSubOverview');
+        const cp = document.getElementById('aggSubCompare');
+        const bl = document.getElementById('aggSubBlocks');
+        if (ov) ov.classList.toggle('hidden', sub !== 'overview');
+        if (cp) cp.classList.toggle('hidden', sub !== 'compare');
+        if (bl) bl.classList.toggle('hidden', sub !== 'blocks');
+
+        const cBadge = document.getElementById('aggSubCompareBadge');
+        if (cBadge) {
+          if (state.baselineSnapshot && Array.isArray(state.baselineSnapshot.submissions)) {
+            cBadge.className = 'text-[10px] px-1.5 py-[1px] rounded-full bg-emerald-500/[0.14] text-emerald-800 font-semibold';
+            cBadge.innerText = '비교 중';
+          } else {
+            cBadge.className = 'text-[10px] px-1.5 py-[1px] rounded-full bg-black/[0.07] text-[#6e6e73] font-semibold';
+            cBadge.innerText = '미설정';
+          }
+        }
+      }
+
+      // -------------------- ② 1·2차 변동 비교 로직 --------------------
+      function buildDemandMapForSubs(subsList) {
+        const map = {};
+        (state.school.groups || []).forEach(g => {
+          (g.courses || []).forEach(c => {
+            const norm = normalizeSubjectName(c.name);
+            const k = `${g.sem}|${norm}`;
+            if (!map[k]) map[k] = { sem: g.sem, name: norm, count: 0, credits: Number(c.credits) || 3 };
+          });
+        });
+        (subsList || []).forEach(stu => {
+          const np = normalizeSubmissionPicks(state.school, stu);
+          (state.school.groups || []).forEach(g => {
+            ((np && np[g.id]) || []).forEach(pn => {
+              const norm = normalizeSubjectName(pn);
+              const k = `${g.sem}|${norm}`;
+              if (!map[k]) map[k] = { sem: g.sem, name: norm, count: 0, credits: 3 };
+              map[k].count++;
+            });
+          });
+        });
+        return map;
+      }
+
+      function getStudentSemCoursesMap(stu) {
+        const np = normalizeSubmissionPicks(state.school, stu);
+        const bySem = {};
+        (state.school.groups || []).forEach(g => {
+          ((np && np[g.id]) || []).forEach(pn => {
+            const norm = normalizeSubjectName(pn);
+            if (!bySem[g.sem]) bySem[g.sem] = new Set();
+            bySem[g.sem].add(norm);
+          });
+        });
+        return bySem;
+      }
+
+      window.saveCurrentAsRound1Baseline = function () {
+        if (!state.submissions.length) { showToast('저장할 학생 데이터가 없습니다.', true); return; }
+        const nowStr = new Date().toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+        state.baselineSnapshot = {
+          savedAt: nowStr,
+          schoolName: state.school.schoolName,
+          label: '1차 예비조사',
+          submissions: JSON.parse(JSON.stringify(state.submissions))
+        };
+        syncAggSubTabUI();
+        renderCompareSubTab();
+        scheduleAutoSave();
+        showToast(`현재 ${state.submissions.length}명의 데이터를 1차 기준선으로 저장했습니다.`);
+      };
+
+      window.exportRound1BaselineJSON = function () {
+        const target = state.baselineSnapshot || {
+          savedAt: new Date().toISOString().slice(0, 10),
+          schoolName: state.school.schoolName,
+          label: '1차 예비조사',
+          submissions: state.submissions
+        };
+        if (!target.submissions || !target.submissions.length) { showToast('백업할 기준선 데이터가 없습니다.', true); return; }
+        const blob = new Blob([JSON.stringify(target, null, 2)], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `학점나침반_${state.school.schoolName}_1차기준선_${target.submissions.length}명.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('1차 기준선 스냅샷(.json)이 저장되었습니다.');
+      };
+
+      window.importRound1BaselineJSON = function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            const arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.submissions) ? parsed.submissions : null);
+            if (!arr || !arr.length) throw new Error('empty');
+            state.baselineSnapshot = {
+              savedAt: (parsed && parsed.savedAt) || new Date().toISOString().slice(0, 10),
+              schoolName: (parsed && parsed.schoolName) || state.school.schoolName,
+              label: (parsed && parsed.label) || '불러온 1차 조사',
+              submissions: arr
+            };
+            syncAggSubTabUI();
+            renderCompareSubTab();
+            scheduleAutoSave();
+            showToast(`1차 기준선(${arr.length}명)을 불러왔습니다.`);
+          } catch (err) {
+            showToast('올바른 1차 스냅샷 파일(.json)이 아닙니다.', true);
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+        e.target.value = '';
+      };
+
+      window.simulateRound2Changes = function () {
+        if (!state.submissions.length) { showToast('먼저 학생 데이터를 불러오거나 가상 학급을 생성해 주세요.', true); return; }
+        if (!state.baselineSnapshot || !state.baselineSnapshot.submissions.length) {
+          const nowStr = new Date().toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+          state.baselineSnapshot = {
+            savedAt: nowStr,
+            schoolName: state.school.schoolName,
+            label: '1차 예비조사 (자동 저장)',
+            submissions: JSON.parse(JSON.stringify(state.submissions))
+          };
+        }
+        // Mutate ~35% of students (min 4, max 8) realistically to simulate post-counseling Round 2 adjustments
+        const r2Subs = JSON.parse(JSON.stringify(state.baselineSnapshot.submissions));
+        const groups = state.school.groups || [];
+        const changeCount = Math.min(r2Subs.length, Math.max(4, Math.min(8, Math.round(r2Subs.length * 0.35))));
+        const step = Math.max(1, Math.floor(r2Subs.length / changeCount));
+        let mutatedStudents = 0;
+
+        for (let idx = 0; idx < r2Subs.length && mutatedStudents < changeCount; idx += step) {
+          const stu = r2Subs[idx];
+          const np = normalizeSubmissionPicks(state.school, stu);
+          const allChosen = new Set(Object.values(np).flat().map(normalizeSubjectName));
+          let changed = false;
+
+          // Try swapping 1 course in 2-1 or 2-2 (and optionally 1 in 3-1)
+          const targetGroups = groups.filter(g => g.sem === '2-1' || g.sem === '2-2' || g.sem === '3-1');
+          for (const g of targetGroups) {
+            const gPicks = np[g.id] || [];
+            if (!gPicks.length) continue;
+            const unpicked = (g.courses || [])
+              .map(c => normalizeSubjectName(c.name))
+              .filter(n => !allChosen.has(n));
+            if (!unpicked.length) continue;
+            const dropIdx = (idx + mutatedStudents) % gPicks.length;
+            const addName = unpicked[(idx * 3 + mutatedStudents) % unpicked.length];
+            const dropped = gPicks[dropIdx];
+            gPicks[dropIdx] = addName;
+            allChosen.delete(dropped);
+            allChosen.add(addName);
+            np[g.id] = gPicks;
+            changed = true;
+            if (g.sem === '2-1' || mutatedStudents % 2 === 1) break;
+          }
+          if (changed) {
+            stu.picks = np;
+            stu.submittedAt = new Date().toISOString().slice(0, 10);
+            mutatedStudents++;
+          }
+        }
+
+        state.submissions = r2Subs;
+        state.blockAssignments = {};
+        updateHeaderSchoolBadges();
+        renderAggregateView();
+        setAggSubTab('compare');
+        scheduleAutoSave();
+        showToast(`가상 2차 시뮬레이션 완료! ${mutatedStudents}명의 학생 선택이 상담 후 변경되었습니다.`);
+      };
+
+      window.restoreRound1ToCurrent = function () {
+        if (!state.baselineSnapshot || !state.baselineSnapshot.submissions.length) return;
+        state.submissions = JSON.parse(JSON.stringify(state.baselineSnapshot.submissions));
+        state.blockAssignments = {};
+        updateHeaderSchoolBadges();
+        renderAggregateView();
+        scheduleAutoSave();
+        showToast('현재 집계 데이터를 1차 기준선 상태로 되돌렸습니다.');
+      };
+
+      window.setCompareSemFilter = function (sem) {
+        state.compareSemFilter = sem;
+        document.querySelectorAll('#compareSemFilterBtns button').forEach(btn => {
+          btn.className = btn.dataset.csem === sem
+            ? 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1d1d1f] text-white'
+            : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/[0.05] text-[#424245]';
+        });
+        renderCompareSubTab();
+      };
+
+      function computeRoundComparison() {
+        if (!state.baselineSnapshot || !Array.isArray(state.baselineSnapshot.submissions)) return null;
+        const r1Subs = state.baselineSnapshot.submissions;
+        const r2Subs = state.submissions;
+        const classSize = Math.max(10, Number(document.getElementById('classSizeInput')?.value) || 25);
+        const lowLimit = Math.max(1, Number(document.getElementById('lowDemandInput')?.value) || 4);
+
+        const d1 = buildDemandMapForSubs(r1Subs);
+        const d2 = buildDemandMapForSubs(r2Subs);
+        const allKeys = [...new Set([...Object.keys(d1), ...Object.keys(d2)])];
+
+        const subjectDiffs = allKeys.map(k => {
+          const o1 = d1[k] || { sem: k.split('|')[0], name: k.split('|')[1], count: 0, credits: (d2[k] && d2[k].credits) || 3 };
+          const o2 = d2[k] || { sem: o1.sem, name: o1.name, count: 0, credits: o1.credits };
+          const c1 = o1.count, c2 = o2.count, delta = c2 - c1;
+          const s1 = c1 === 0 ? 0 : Math.ceil(c1 / classSize);
+          const s2 = c2 === 0 ? 0 : Math.ceil(c2 / classSize);
+          const secDelta = s2 - s1;
+          const low1 = c1 > 0 && c1 <= lowLimit;
+          const low2 = c2 > 0 && c2 <= lowLimit;
+          const lowEntered = !low1 && low2;
+          const lowExited = low1 && !low2 && c2 > lowLimit;
+          return { sem: o1.sem, name: o1.name, credits: o2.credits || o1.credits || 3, c1, c2, delta, s1, s2, secDelta, low1, low2, lowEntered, lowExited };
+        });
+
+        // Student-level diff matched by num|name
+        const r1Map = new Map();
+        r1Subs.forEach(s => { r1Map.set(`${String(s.num||'').trim()}|${String(s.name||'').trim()}`, s); });
+        const r2Map = new Map();
+        r2Subs.forEach((s, idx) => { r2Map.set(`${String(s.num||'').trim()}|${String(s.name||'').trim()}`, { stu: s, idx }); });
+
+        const studentDiffs = [];
+        r2Map.forEach(({ stu, idx }, key) => {
+          if (!r1Map.has(key)) {
+            studentDiffs.push({ type: 'new', stu, idx, changes: [] });
+            return;
+          }
+          const m1 = getStudentSemCoursesMap(r1Map.get(key));
+          const m2 = getStudentSemCoursesMap(stu);
+          const sems = [...new Set([...Object.keys(m1), ...Object.keys(m2)])].sort((a, b) => SEMESTERS.indexOf(a) - SEMESTERS.indexOf(b));
+          const changes = [];
+          sems.forEach(sem => {
+            const set1 = m1[sem] || new Set();
+            const set2 = m2[sem] || new Set();
+            const removed = [...set1].filter(x => !set2.has(x));
+            const added = [...set2].filter(x => !set1.has(x));
+            if (removed.length || added.length) changes.push({ sem, removed, added });
+          });
+          if (changes.length) studentDiffs.push({ type: 'changed', stu, idx, changes });
+        });
+        r1Map.forEach((stu, key) => {
+          if (!r2Map.has(key)) studentDiffs.push({ type: 'left', stu, idx: -1, changes: [] });
+        });
+
+        return { r1Count: r1Subs.length, r2Count: r2Subs.length, subjectDiffs, studentDiffs };
+      }
+
+      window.renderCompareSubTab = function () {
+        const noBox = document.getElementById('compareNoBaselineBox');
+        const actBox = document.getElementById('compareActiveContent');
+        const restoreBtn = document.getElementById('restoreRound1Btn');
+        if (!noBox || !actBox) return;
+
+        const hasBase = Boolean(state.baselineSnapshot && Array.isArray(state.baselineSnapshot.submissions));
+        noBox.classList.toggle('hidden', hasBase);
+        actBox.classList.toggle('hidden', !hasBase);
+        if (restoreBtn) restoreBtn.classList.toggle('hidden', !hasBase);
+        if (!hasBase) return;
+
+        const comp = computeRoundComparison();
+        if (!comp) return;
+
+        const changedStuCnt = comp.studentDiffs.filter(x => x.type === 'changed').length;
+        const changedPct = comp.r2Count ? Math.round((changedStuCnt / comp.r2Count) * 100) : 0;
+        const secChangedCnt = comp.subjectDiffs.filter(d => d.secDelta !== 0).length;
+        const lowEnterCnt = comp.subjectDiffs.filter(d => d.lowEntered).length;
+        const lowExitCnt = comp.subjectDiffs.filter(d => d.lowExited).length;
+
+        document.getElementById('compareKpiGrid').innerHTML = `
+          <div class="card-surface p-4">
+            <div class="text-[11px] font-medium text-[#6e6e73]">조사 인원 비교 (1차 → 2차)</div>
+            <div class="text-lg font-bold text-[#1d1d1f] mt-1">${comp.r1Count}명 → ${comp.r2Count}명 <span class="text-xs font-semibold text-[#0071e3] ml-1">${comp.r2Count - comp.r1Count >= 0 ? '+' : ''}${comp.r2Count - comp.r1Count}</span></div>
+          </div>
+          <div class="card-surface p-4">
+            <div class="text-[11px] font-medium text-[#6e6e73]">과목 선택 변경 학생</div>
+            <div class="text-lg font-bold text-[#0071e3] mt-1">${changedStuCnt}명 <span class="text-xs font-medium text-[#6e6e73]">(${changedPct}%)</span></div>
+          </div>
+          <div class="card-surface p-4">
+            <div class="text-[11px] font-medium text-[#6e6e73]">예상 분반 변동 과목</div>
+            <div class="text-lg font-bold ${secChangedCnt > 0 ? 'text-rose-600' : 'text-emerald-700'} mt-1">${secChangedCnt}개</div>
+          </div>
+          <div class="card-surface p-4">
+            <div class="text-[11px] font-medium text-[#6e6e73]">소수선택(폐강 주의) 변화</div>
+            <div class="text-sm font-bold text-[#1d1d1f] mt-1.5">신규 주의 <span class="text-amber-700">${lowEnterCnt}</span> · 해소 <span class="text-emerald-700">${lowExitCnt}</span></div>
+          </div>
+        `;
+
+        const metaEl = document.getElementById('compareBaselineMetaText');
+        if (metaEl) metaEl.innerText = `1차 기준선: ${state.baselineSnapshot.label} (${state.baselineSnapshot.savedAt}) vs 현재 집계 데이터`;
+
+        const changedOnly = Boolean(document.getElementById('compareChangedOnlyChk')?.checked);
+        let list = comp.subjectDiffs.filter(d => state.compareSemFilter === 'all' || d.sem === state.compareSemFilter);
+        if (changedOnly) list = list.filter(d => d.delta !== 0 || d.secDelta !== 0);
+        list.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || b.c2 - a.c2 || a.sem.localeCompare(b.sem));
+
+        document.getElementById('compareSubjectTableWrap').innerHTML = list.length ? list.map(d => {
+          const info = getSubjectInfo(d.name);
+          const deltaBadge = d.delta > 0
+            ? `<span class="px-2 py-[1px] rounded-full bg-emerald-500/[0.14] text-emerald-800 font-bold text-[10.5px]">+${d.delta}명</span>`
+            : d.delta < 0
+            ? `<span class="px-2 py-[1px] rounded-full bg-rose-500/[0.12] text-rose-700 font-bold text-[10.5px]">${d.delta}명</span>`
+            : `<span class="px-2 py-[1px] rounded-full bg-black/[0.05] text-[#86868b] font-semibold text-[10.5px]">변동없음</span>`;
+          const secBadge = d.secDelta !== 0
+            ? `<span class="px-2 py-[1px] rounded-full ${d.secDelta > 0 ? 'bg-[#0071e3]/10 text-[#005bb5]' : 'bg-amber-500/[0.14] text-amber-900'} font-semibold text-[10px]">${d.s1}반→${d.s2}반 (${d.secDelta > 0 ? '+' : ''}${d.secDelta * d.credits}시수)</span>`
+            : `<span class="text-[10.5px] text-[#86868b]">${d.s2}반 유지</span>`;
+          const lowTag = d.lowEntered
+            ? '<span class="px-1.5 py-[1px] rounded bg-amber-500/[0.14] text-amber-900 font-semibold text-[10px]">소수 신규</span>'
+            : d.lowExited
+            ? '<span class="px-1.5 py-[1px] rounded bg-emerald-500/[0.12] text-emerald-800 font-semibold text-[10px]">소수 해소</span>'
+            : '';
+
+          return `
+            <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="px-1.5 py-0.5 rounded bg-black/[0.05] text-[#424245] font-mono text-[10px]">${d.sem}</span>
+                <button type="button" onclick="openSubjectModal('${escJsArg(d.name)}')" class="font-bold text-[#1d1d1f] hover:text-[#0071e3] hover:underline">${escHtml(d.name)}</button>
+                <span class="text-[10.5px] text-[#86868b]">${info.group}</span>
+                ${lowTag}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-mono text-[#424245] font-semibold">${d.c1} → <strong class="text-[#1d1d1f]">${d.c2}명</strong></span>
+                ${deltaBadge}
+                ${secBadge}
+              </div>
+            </div>
+          `;
+        }).join('') : `<div class="py-8 text-center text-[#86868b]">변동된 과목이 없습니다. 상단 [가상 2차 변동 시뮬레이션]을 누르거나 2차 조사 데이터를 불러와 보세요.</div>`;
+
+        document.getElementById('compareStudentDeltaCount').innerText = `변동 ${comp.studentDiffs.length}명`;
+        document.getElementById('compareStudentDiffList').innerHTML = comp.studentDiffs.length ? comp.studentDiffs.map(item => {
+          const cl = extractClassLabel(item.stu.num);
+          if (item.type === 'new') {
+            return `<div class="p-3 rounded-2xl bg-emerald-500/[0.08] flex items-center justify-between gap-2"><div><strong class="text-[#1d1d1f]">${escHtml(item.stu.num)} ${escHtml(item.stu.name)}</strong> <span class="text-[10px] text-[#6e6e73]">${escHtml(cl)}</span><div class="text-[11px] text-emerald-800 mt-0.5">2차 조사 신규 제출</div></div><button onclick="loadSubmissionToStudentView(${item.idx})" class="text-[#0071e3] font-semibold underline text-[11px]">조회</button></div>`;
+          }
+          if (item.type === 'left') {
+            return `<div class="p-3 rounded-2xl bg-rose-500/[0.08]"><div><strong class="text-[#1d1d1f]">${escHtml(item.stu.num)} ${escHtml(item.stu.name)}</strong> <span class="text-[10px] text-[#6e6e73]">${escHtml(cl)}</span><div class="text-[11px] text-rose-700 mt-0.5">2차 조사 미제출(1차에만 존재)</div></div></div>`;
+          }
+          const lines = item.changes.map(ch => `
+            <div class="text-[11px] mt-1 flex flex-wrap items-center gap-1">
+              <span class="px-1.5 py-[1px] rounded bg-white text-[#424245] font-mono text-[10px] font-semibold">${ch.sem}</span>
+              <span class="line-through text-rose-600">${ch.removed.map(escHtml).join(', ') || '-'}</span>
+              <span class="text-[#86868b]">→</span>
+              <span class="font-semibold text-emerald-800">${ch.added.map(escHtml).join(', ') || '-'}</span>
+            </div>
+          `).join('');
+          return `
+            <div class="p-3 rounded-2xl soft-strip">
+              <div class="flex items-center justify-between gap-2">
+                <div><strong class="text-[#1d1d1f]">${escHtml(item.stu.num)} ${escHtml(item.stu.name)}</strong> <span class="text-[10px] text-[#86868b]">${escHtml(cl)}</span></div>
+                <button onclick="loadSubmissionToStudentView(${item.idx})" class="text-[#0071e3] hover:underline font-semibold text-[11px]">조회</button>
+              </div>
+              ${lines}
+            </div>
+          `;
+        }).join('') : `<div class="py-8 text-center text-[#86868b]">1차 기준선과 비교해 선택을 바꾼 학생이 없습니다.</div>`;
+      };
+
+      window.exportRoundCompareCSV = function () {
+        const comp = computeRoundComparison();
+        if (!comp) { showToast('먼저 1차 기준선을 저장해 주세요.', true); return; }
+        const header = ['학교명', '학기', '교과(군)', '과목명', '1차인원', '2차인원', '증감', '1차분반', '2차분반', '분반증감', '시수변동', '비고'];
+        const rows = comp.subjectDiffs.sort((a, b) => a.sem.localeCompare(b.sem) || Math.abs(b.delta) - Math.abs(a.delta)).map(d => {
+          const info = getSubjectInfo(d.name);
+          const note = d.lowEntered ? '소수선택 신규 진입' : d.lowExited ? '소수선택 해소' : (d.secDelta !== 0 ? '분반 변동' : '');
+          return [
+            csvSafe(state.school.schoolName), csvSafe(d.sem), csvSafe(info.group), csvSafe(d.name),
+            d.c1, d.c2, d.delta, d.s1, d.s2, d.secDelta, d.secDelta * d.credits, csvSafe(note)
+          ].join(',');
+        });
+        const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `학점나침반_${state.school.schoolName}_1차2차변동비교.csv`; a.click();
+        URL.revokeObjectURL(url);
+        showToast('1·2차 변동 비교 CSV가 다운로드되었습니다.');
+      };
+
+      // -------------------- ③ 이동수업 블록(조) 초안 배정기 --------------------
+      const BLOCK_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+
+      function getDefaultBlockCountForSem(sem) {
+        const semPickSum = (state.school.groups || [])
+          .filter(g => g.sem === sem)
+          .reduce((a, g) => a + (Number(g.pick) || 0), 0);
+        return Math.max(2, Math.min(10, semPickSum || 5));
+      }
+
+      function buildBlockSlotsForSem(sem) {
+        const classSize = Math.max(10, Number(document.getElementById('classSizeInput')?.value) || 25);
+        const demand = buildDemandMapForSubs(state.submissions);
+        const semList = Object.values(demand)
+          .filter(d => d.sem === sem && d.count > 0)
+          .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ko'));
+        const slots = [];
+        semList.forEach(d => {
+          const sections = Math.ceil(d.count / classSize);
+          for (let s = 1; s <= sections; s++) {
+            slots.push({
+              id: `${d.name}#${s}`,
+              name: d.name,
+              section: s,
+              totalSections: sections,
+              totalDemand: d.count,
+              approxLoad: Math.round(d.count / sections),
+              credits: d.credits || 3
+            });
+          }
+        });
+        return slots;
+      }
+
+      function getSemStudentChoicesList(sem) {
+        return (state.submissions || []).map((stu, idx) => {
+          const bySem = getStudentSemCoursesMap(stu);
+          return { stu, idx, courses: [...(bySem[sem] || [])] };
+        });
+      }
+
+      // Exact maximum bipartite matching (student's chosen courses -> distinct blocks)
+      function evalStudentBlockMatch(chosenCourses, courseToBlocks, blockCount) {
+        const m = chosenCourses.length;
+        if (m === 0) return { matched: 0, conflicts: 0, conflictBlocks: [] };
+        const blockOwner = new Array(blockCount).fill(-1);
+
+        function dfs(u, visited) {
+          const blocks = courseToBlocks[chosenCourses[u]];
+          if (!blocks) return false;
+          for (let i = 0; i < blocks.length; i++) {
+            const b = blocks[i];
+            if (b < 0 || b >= blockCount || visited[b]) continue;
+            visited[b] = true;
+            if (blockOwner[b] === -1 || dfs(blockOwner[b], visited)) {
+              blockOwner[b] = u;
+              return true;
+            }
+          }
+          return false;
+        }
+
+        let matched = 0;
+        const unmatchedIdx = [];
+        for (let u = 0; u < m; u++) {
+          const visited = new Array(blockCount).fill(false);
+          if (dfs(u, visited)) matched++;
+          else unmatchedIdx.push(u);
+        }
+
+        if (matched === m) return { matched, conflicts: 0, conflictDetails: [] };
+
+        // Describe concrete colliding block(s) for teacher readability
+        const conflictDetails = [];
+        const byBlock = {};
+        chosenCourses.forEach(cn => {
+          const blks = courseToBlocks[cn] || [];
+          if (blks.length === 1) {
+            const b = blks[0];
+            if (!byBlock[b]) byBlock[b] = [];
+            byBlock[b].push(cn);
+          }
+        });
+        Object.entries(byBlock).forEach(([b, arr]) => {
+          if (arr.length >= 2) {
+            conflictDetails.push({ block: Number(b), courses: arr });
+          }
+        });
+        if (!conflictDetails.length) {
+          const stuckCourses = unmatchedIdx.map(i => chosenCourses[i]);
+          const relatedBlocks = [...new Set(stuckCourses.flatMap(cn => courseToBlocks[cn] || []))];
+          relatedBlocks.forEach(b => {
+            const cInB = chosenCourses.filter(cn => (courseToBlocks[cn] || []).includes(b));
+            if (cInB.length >= 2) conflictDetails.push({ block: b, courses: cInB });
+          });
+        }
+        return { matched, conflicts: m - matched, conflictDetails };
+      }
+
+      function evaluateBlockPlan(sem, blockCount, assignments, slots, stuList) {
+        const courseToBlocks = {};
+        const blockLoads = new Array(blockCount).fill(0);
+        const blockConflictCounts = new Array(blockCount).fill(0);
+        slots.forEach(sl => {
+          const b = assignments[sl.id];
+          if (b === undefined || b < 0 || b >= blockCount) return;
+          if (!courseToBlocks[sl.name]) courseToBlocks[sl.name] = [];
+          if (!courseToBlocks[sl.name].includes(b)) courseToBlocks[sl.name].push(b);
+          blockLoads[b] += sl.approxLoad;
+        });
+
+        let conflictStudents = 0;
+        let totalConflictEdges = 0;
+        const conflictList = [];
+        let activeStudents = 0;
+
+        stuList.forEach(item => {
+          if (!item.courses.length) return;
+          activeStudents++;
+          const res = evalStudentBlockMatch(item.courses, courseToBlocks, blockCount);
+          if (res.conflicts > 0) {
+            conflictStudents++;
+            totalConflictEdges += res.conflicts;
+            res.conflictDetails.forEach(cd => {
+              if (cd.block >= 0 && cd.block < blockCount) blockConflictCounts[cd.block]++;
+            });
+            conflictList.push({ stu: item.stu, idx: item.idx, conflicts: res.conflicts, details: res.conflictDetails });
+          }
+        });
+
+        const avgLoad = blockLoads.reduce((a, b) => a + b, 0) / Math.max(1, blockCount);
+        const loadSpread = blockLoads.reduce((a, x) => a + Math.abs(x - avgLoad), 0);
+        // Penalize same-subject multiple sections placed in the same block
+        let sameSubjDupPenalty = 0;
+        const secTrack = {};
+        slots.forEach(sl => {
+          const b = assignments[sl.id];
+          const k = `${sl.name}|${b}`;
+          if (secTrack[k]) sameSubjDupPenalty++;
+          secTrack[k] = true;
+        });
+
+        const score = conflictStudents * 100000 + totalConflictEdges * 2000 + sameSubjDupPenalty * 500 + Math.round(loadSpread);
+        return { activeStudents, conflictStudents, totalConflictEdges, conflictList, blockLoads, blockConflictCounts, score };
+      }
+
+      function optimizeBlockPlanForSem(sem, blockCount, slots, stuList) {
+        if (!slots.length) return {};
+        // Build co-selection pair weight map for smart greedy initialization
+        const coW = {};
+        stuList.forEach(item => {
+          const arr = item.courses;
+          for (let i = 0; i < arr.length; i++) {
+            for (let j = i + 1; j < arr.length; j++) {
+              const k1 = `${arr[i]}|${arr[j]}`, k2 = `${arr[j]}|${arr[i]}`;
+              coW[k1] = (coW[k1] || 0) + 1;
+              coW[k2] = (coW[k2] || 0) + 1;
+            }
+          }
+        });
+
+        let bestAssign = null;
+        let bestScore = Infinity;
+
+        for (let trial = 0; trial < 10; trial++) {
+          const order = [...slots];
+          if (trial === 0) {
+            order.sort((a, b) => b.totalDemand - a.totalDemand);
+          } else {
+            // Weighted shuffle preserving heavy courses mostly near front
+            order.sort((a, b) => (b.totalDemand + Math.random() * 8) - (a.totalDemand + Math.random() * 8));
+          }
+
+          const assign = {};
+          const blkLoads = new Array(blockCount).fill(0);
+          const blkCourses = Array.from({ length: blockCount }, () => []);
+
+          order.forEach(sl => {
+            let chosenB = 0, minCost = Infinity;
+            for (let b = 0; b < blockCount; b++) {
+              let cost = blkLoads[b] * 0.25;
+              blkCourses[b].forEach(otherName => {
+                if (otherName === sl.name) cost += 500; // Spread multi-section of same subject
+                else cost += (coW[`${sl.name}|${otherName}`] || 0) * 12;
+              });
+              if (cost < minCost) { minCost = cost; chosenB = b; }
+            }
+            assign[sl.id] = chosenB;
+            blkLoads[chosenB] += sl.approxLoad;
+            blkCourses[chosenB].push(sl.name);
+          });
+
+          // Fast local search: single-slot move improvement
+          let curEval = evaluateBlockPlan(sem, blockCount, assign, slots, stuList);
+          for (let pass = 0; pass < 3 && curEval.conflictStudents > 0; pass++) {
+            let improved = false;
+            for (let i = 0; i < order.length; i++) {
+              const sl = order[i];
+              const origB = assign[sl.id];
+              let bestB = origB;
+              for (let b = 0; b < blockCount; b++) {
+                if (b === origB) continue;
+                assign[sl.id] = b;
+                const ev = evaluateBlockPlan(sem, blockCount, assign, slots, stuList);
+                if (ev.score < curEval.score) {
+                  curEval = ev;
+                  bestB = b;
+                  improved = true;
+                }
+              }
+              assign[sl.id] = bestB;
+            }
+            if (!improved) break;
+          }
+
+          if (curEval.score < bestScore) {
+            bestScore = curEval.score;
+            bestAssign = { ...assign };
+          }
+          if (curEval.conflictStudents === 0 && trial >= 2) break;
+        }
+        return bestAssign || {};
+      }
+
+      window.setBlockSem = function (sem) {
+        state.blockSem = sem;
+        renderBlockSubTab();
+      };
+
+      window.onBlockCountChange = function (val) {
+        const sem = state.blockSem || '2-1';
+        const n = Math.max(2, Math.min(10, parseInt(val, 10) || 5));
+        state.blockCountMap[sem] = n;
+        const slots = buildBlockSlotsForSem(sem);
+        const stuList = getSemStudentChoicesList(sem);
+        state.blockAssignments[sem] = optimizeBlockPlanForSem(sem, n, slots, stuList);
+        renderBlockSubTab();
+        scheduleAutoSave();
+      };
+
+      window.runAutoBlockOptimize = function () {
+        const sem = state.blockSem || '2-1';
+        const blockCount = state.blockCountMap[sem] || getDefaultBlockCountForSem(sem);
+        const slots = buildBlockSlotsForSem(sem);
+        const stuList = getSemStudentChoicesList(sem);
+        state.blockAssignments[sem] = optimizeBlockPlanForSem(sem, blockCount, slots, stuList);
+        const ev = evaluateBlockPlan(sem, blockCount, state.blockAssignments[sem], slots, stuList);
+        renderBlockSubTab();
+        scheduleAutoSave();
+        showToast(`${SEM_LABELS[sem]} ${blockCount}개 조 자동 배정 완료! (충돌 학생 ${ev.conflictStudents}명 / 전체 ${ev.activeStudents}명)`);
+      };
+
+      window.moveBlockSlot = function (slotId, newBlockIdx) {
+        const sem = state.blockSem || '2-1';
+        if (!state.blockAssignments[sem]) state.blockAssignments[sem] = {};
+        state.blockAssignments[sem][slotId] = Number(newBlockIdx);
+        renderBlockSubTab();
+        scheduleAutoSave();
+      };
+
+      window.renderBlockSubTab = function () {
+        const gridEl = document.getElementById('blockBoardGrid');
+        if (!gridEl) return;
+        const sem = state.blockSem || '2-1';
+        const blockCount = state.blockCountMap[sem] || getDefaultBlockCountForSem(sem);
+        const countInput = document.getElementById('blockCountInput');
+        if (countInput) countInput.value = blockCount;
+
+        document.querySelectorAll('#blockSemBtns button').forEach(btn => {
+          const active = btn.dataset.bsem === sem;
+          btn.className = active
+            ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-[#1d1d1f] text-white'
+            : 'px-3 py-1.5 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245] hover:bg-black/[0.09]';
+        });
+
+        const slots = buildBlockSlotsForSem(sem);
+        const stuList = getSemStudentChoicesList(sem);
+
+        // Ensure every current slot has a valid block assignment (auto-optimize on first visit or when slots changed)
+        let assign = state.blockAssignments[sem];
+        const needsInit = !assign || slots.some(sl => assign[sl.id] === undefined || assign[sl.id] >= blockCount);
+        if (needsInit && slots.length > 0) {
+          assign = optimizeBlockPlanForSem(sem, blockCount, slots, stuList);
+          state.blockAssignments[sem] = assign;
+        }
+        assign = assign || {};
+
+        const ev = evaluateBlockPlan(sem, blockCount, assign, slots, stuList);
+        const okCount = Math.max(0, ev.activeStudents - ev.conflictStudents);
+        const okRate = ev.activeStudents ? Math.round((okCount / ev.activeStudents) * 100) : 100;
+
+        // Update top subtab badge
+        const bBadge = document.getElementById('aggSubBlockBadge');
+        if (bBadge && slots.length > 0) {
+          if (ev.conflictStudents === 0) {
+            bBadge.className = 'text-[10px] px-1.5 py-[1px] rounded-full bg-emerald-500/[0.14] text-emerald-800 font-semibold';
+            bBadge.innerText = '충돌 0명';
+          } else {
+            bBadge.className = 'text-[10px] px-1.5 py-[1px] rounded-full bg-rose-500/[0.12] text-rose-700 font-semibold';
+            bBadge.innerText = `충돌 ${ev.conflictStudents}명`;
+          }
+        }
+
+        document.getElementById('blockKpiGrid').innerHTML = `
+          <div class="card-surface p-4">
+            <div class="text-[11px] font-medium text-[#6e6e73]">시간표 배정 충족률 (${sem})</div>
+            <div class="text-xl font-bold ${okRate === 100 ? 'text-emerald-700' : okRate >= 85 ? 'text-[#0071e3]' : 'text-rose-600'} mt-1">${okRate}% <span class="text-xs font-medium text-[#6e6e73]">(${okCount}/${ev.activeStudents}명 무충돌)</span></div>
+          </div>
+          <div class="card-surface p-4">
+            <div class="text-[11px] font-medium text-[#6e6e73]">이동수업 충돌 발생 학생</div>
+            <div class="text-xl font-bold ${ev.conflictStudents === 0 ? 'text-emerald-700' : 'text-rose-600'} mt-1">${ev.conflictStudents}명 <span class="text-xs font-medium text-[#6e6e73]">${ev.conflictStudents === 0 ? '완벽 편성 ✓' : `총 ${ev.totalConflictEdges}건 겹침`}</span></div>
+          </div>
+          <div class="card-surface p-4">
+            <div class="text-[11px] font-medium text-[#6e6e73]">개설 분반 · 이동 블록</div>
+            <div class="text-xl font-bold text-[#1d1d1f] mt-1">${slots.length}개 분반 <span class="text-xs font-medium text-[#0071e3]">→ ${blockCount}개 조 (A~${BLOCK_LETTERS[blockCount - 1]}조)</span></div>
+          </div>
+        `;
+
+        const minLoad = ev.blockLoads.length ? Math.min(...ev.blockLoads) : 0;
+        const maxLoad = ev.blockLoads.length ? Math.max(...ev.blockLoads) : 0;
+        const balEl = document.getElementById('blockBalanceNote');
+        if (balEl) balEl.innerText = slots.length ? `조별 예상 수강 인원 범위: ${minLoad}~${maxLoad}명` : '';
+
+        if (!slots.length) {
+          gridEl.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-[#86868b]">이 학기에 선택된 과목이 없습니다.</div>`;
+        } else {
+          gridEl.innerHTML = Array.from({ length: blockCount }).map((_, bIdx) => {
+            const bLetter = BLOCK_LETTERS[bIdx] || String(bIdx + 1);
+            const bSlots = slots.filter(sl => assign[sl.id] === bIdx);
+            const bConf = ev.blockConflictCounts[bIdx] || 0;
+            return `
+              <div class="p-4 rounded-2xl ${bConf > 0 ? 'bg-rose-50/70 border border-rose-300/70' : 'soft-strip border border-black/[0.05]'} space-y-2.5">
+                <div class="flex items-center justify-between gap-2 pb-2 hairline-b">
+                  <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-lg ${bConf > 0 ? 'bg-rose-600' : 'bg-[#1d1d1f]'} text-white text-xs font-bold grid place-items-center">${bLetter}</span>
+                    <span class="font-bold text-sm text-[#1d1d1f]">${bLetter}조 블록</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 text-[11px]">
+                    <span class="text-[#6e6e73] font-medium">${bSlots.length}반 · 약 ${ev.blockLoads[bIdx]}명</span>
+                    ${bConf > 0 ? `<span class="px-1.5 py-[1px] rounded-full bg-rose-500/[0.14] text-rose-700 font-semibold text-[10px]">충돌 ${bConf}</span>` : ''}
+                  </div>
+                </div>
+                <div class="space-y-1.5">
+                  ${bSlots.length ? bSlots.map(sl => {
+                    const info = getSubjectInfo(sl.name);
+                    const grpCls = GROUP_COLORS[info.group] || 'bg-slate-500/10 text-[#6e6e73]';
+                    const secTag = sl.totalSections > 1 ? `<span class="text-[10px] font-semibold text-[#0071e3]">(${sl.section}/${sl.totalSections}반)</span>` : '';
+                    return `
+                      <div class="px-2.5 py-2 rounded-xl bg-white border border-black/[0.06] flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="font-bold text-[#1d1d1f] truncate">${escHtml(sl.name)}</span>
+                            ${secTag}
+                          </div>
+                          <div class="flex items-center gap-1.5 mt-0.5 text-[10px]">
+                            <span class="px-1.5 py-[1px] rounded ${grpCls} font-semibold">${info.group}</span>
+                            <span class="text-[#6e6e73]">약 ${sl.approxLoad}명</span>
+                          </div>
+                        </div>
+                        <select onchange="moveBlockSlot('${escJsArg(sl.id)}', this.value)" class="px-2 py-1 rounded-lg bg-black/[0.04] border border-black/[0.08] text-[11px] font-semibold text-[#1d1d1f] shrink-0">
+                          ${Array.from({ length: blockCount }).map((__, optB) => `<option value="${optB}" ${optB === bIdx ? 'selected' : ''}>${BLOCK_LETTERS[optB]}조</option>`).join('')}
+                        </select>
+                      </div>
+                    `;
+                  }).join('') : `<div class="py-4 text-center text-[11px] text-[#86868b]">배치된 과목 없음</div>`}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const cTag = document.getElementById('blockConflictSummaryTag');
+        if (cTag) {
+          cTag.className = ev.conflictStudents === 0 ? 'text-xs font-semibold text-emerald-700' : 'text-xs font-semibold text-rose-600';
+          cTag.innerText = ev.conflictStudents === 0 ? '충돌 0명 · 전원 수강 가능 ✓' : `충돌 ${ev.conflictStudents}명 (과목 조 이동으로 조정 가능)`;
+        }
+        const cListEl = document.getElementById('blockConflictList');
+        if (cListEl) {
+          cListEl.innerHTML = ev.conflictList.length ? ev.conflictList.map(cf => {
+            const cl = extractClassLabel(cf.stu.num);
+            const reasonTxt = cf.details.length
+              ? cf.details.map(d => `${BLOCK_LETTERS[d.block]}조 [${d.courses.map(escHtml).join(' · ')}] 동시 배치`).join(' / ')
+              : `선택 과목 수 대비 가용 블록 부족 (${cf.conflicts}건)`;
+            return `
+              <div class="p-3 rounded-2xl bg-rose-50/70 border border-rose-200/70 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <strong class="text-[#1d1d1f]">${escHtml(cf.stu.num)} ${escHtml(cf.stu.name)}</strong>
+                  <span class="text-[10.5px] text-[#6e6e73] ml-1">${escHtml(cl)}</span>
+                  <div class="text-[11px] text-rose-700 font-medium mt-0.5">${reasonTxt}</div>
+                </div>
+                <button type="button" onclick="loadSubmissionToStudentView(${cf.idx})" class="text-[#0071e3] hover:underline font-semibold text-[11px]">학생 설계 보기</button>
+              </div>
+            `;
+          }).join('') : `<div class="p-4 rounded-2xl bg-emerald-500/10 text-emerald-800 font-semibold text-center">현재 블록 편성안으로 모든 학생이 시간표 충돌 없이 희망 과목을 수강할 수 있습니다 ✓</div>`;
+        }
+      };
+
+      window.exportBlockPlanCSV = function () {
+        const sem = state.blockSem || '2-1';
+        const blockCount = state.blockCountMap[sem] || getDefaultBlockCountForSem(sem);
+        const slots = buildBlockSlotsForSem(sem);
+        const assign = state.blockAssignments[sem] || {};
+        if (!slots.length) { showToast('내보낼 블록 편성 데이터가 없습니다.', true); return; }
+
+        const header = ['학교명', '학기', '이동블록(조)', '교과(군)', '과목명', '분반', '예상인원', '운영학점'];
+        const rows = [];
+        for (let b = 0; b < blockCount; b++) {
+          const bName = `${BLOCK_LETTERS[b]}조`;
+          slots.filter(sl => assign[sl.id] === b).forEach(sl => {
+            const info = getSubjectInfo(sl.name);
+            rows.push([
+              csvSafe(state.school.schoolName), csvSafe(sem), csvSafe(bName), csvSafe(info.group),
+              csvSafe(sl.name), csvSafe(`${sl.section}/${sl.totalSections}반`), sl.approxLoad, sl.credits
+            ].join(','));
+          });
+        }
+        const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `학점나침반_${state.school.schoolName}_${sem}_이동수업블록초안.csv`; a.click();
+        URL.revokeObjectURL(url);
+        showToast(`${SEM_LABELS[sem]} 이동수업 블록(조) 편성표 CSV가 다운로드되었습니다.`);
+      };
 
       window.loadSubmissionToStudentView = function (idx) {
         const stu = state.submissions[idx];
@@ -4592,7 +5591,7 @@ function doGet(e) {
           if (!valid.length) { showToast('유효한 학생 제출 파일(.json)을 찾지 못했습니다.', true); return; }
           const { merged, dupReplaced } = mergeSubmissionsDedup(state.submissions, valid);
           state.submissions = merged;
-          state.gradeClassCount = null;
+          state.gradeClassCount = null; state.blockAssignments = {};
           updateHeaderSchoolBadges();
           renderAggregateView();
           scheduleAutoSave();
@@ -4628,7 +5627,7 @@ function doGet(e) {
         if (parsed.length > 0) {
           const { merged, dupReplaced } = mergeSubmissionsDedup(state.submissions, parsed);
           state.submissions = merged;
-          state.gradeClassCount = null;
+          state.gradeClassCount = null; state.blockAssignments = {};
           updateHeaderSchoolBadges();
           renderAggregateView();
           scheduleAutoSave();
@@ -4682,7 +5681,7 @@ function doGet(e) {
               const ev = evalBadgeInfo(info.eval);
               const cr = Number(fc.credits) || 3;
               const hrs = gradeClasses * cr;
-              rows.push([csvSafe(state.school.schoolName), `"${sem}"`, `"${phase}"`, '"학교지정"', `"${info.group}"`, `"${fc.name}"`, `"${info.type}"`, `"${ev.text}"`, cr, state.submissions.length, gradeClasses, hrs, `"전원필수(${gradeClasses}학급)"`].join(','));
+              rows.push([csvSafe(state.school.schoolName), csvSafe(sem), csvSafe(phase), csvSafe('학교지정'), csvSafe(info.group), csvSafe(fc.name), csvSafe(info.type), csvSafe(ev.text), cr, state.submissions.length, gradeClasses, hrs, csvSafe(`전원필수(${gradeClasses}학급)`)].join(','));
             });
           }
           const semElecs = Object.values(demand).filter(d => d.sem === sem).sort((a, b) => b.count - a.count);
@@ -4693,7 +5692,7 @@ function doGet(e) {
             const sec = d.count === 0 ? 0 : Math.ceil(d.count / classSize);
             const hrs = sec * cr;
             const note = d.count > 0 && d.count <= lowLimit ? '소수선택(폐강주의)' : '';
-            rows.push([csvSafe(state.school.schoolName), `"${d.sem}"`, `"${phase}"`, '"학생선택"', `"${info.group}"`, `"${d.name}"`, `"${info.type}"`, `"${ev.text}"`, cr, d.count, sec, hrs, `"${note}"`].join(','));
+            rows.push([csvSafe(state.school.schoolName), csvSafe(d.sem), csvSafe(phase), csvSafe('학생선택'), csvSafe(info.group), csvSafe(d.name), csvSafe(info.type), csvSafe(ev.text), cr, d.count, sec, hrs, csvSafe(note)].join(','));
           });
         });
 
@@ -4760,7 +5759,7 @@ function doGet(e) {
           state.activeSemTab = getActiveSemesters(state.school)[0];
           if (!restored) {
             state.submissions = buildVirtualClassForSchool(state.school);
-            state.gradeClassCount = null;
+            state.gradeClassCount = null; state.blockAssignments = {};
           }
           switchView('builder');
           if (restored) showToast(`이전 작업(${state.school.schoolName})을 자동 복구했습니다.`);
