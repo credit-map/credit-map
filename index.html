@@ -3,164 +3,277 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>학점나침반 (CreditMap) — 고교학점제 선택과목 설계 · 진로 상담 플랫폼</title>
+  <title>학점나침반 · CreditMap — 고교학점제 선택과목 설계 플랫폼</title>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="./creditmap-data.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap');
+    :root {
+      --ink: #1d1d1f;
+      --ink-2: #424245;
+      --muted: #6e6e73;
+      --blue: #0071e3;
+      --blue-hover: #0077ed;
+      --mint: #0d9488;
+      --surface: rgba(255, 255, 255, 0.82);
+    }
+
     * { box-sizing: border-box; }
-    body, html {
+    html, body {
       margin: 0; padding: 0;
-      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
+      font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+      color: var(--ink);
       min-height: 100vh;
+      letter-spacing: -0.016em;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      font-feature-settings: "tnum" on;
+      /* Soft Apple Pastel Aura Background (Sky · Mint · Lavender · Soft Pink) */
+      background-color: #f4f7fc;
+      background-image:
+        radial-gradient(at 6% 4%, rgba(192, 218, 255, 0.56) 0px, transparent 46%),
+        radial-gradient(at 94% 8%, rgba(182, 244, 228, 0.50) 0px, transparent 44%),
+        radial-gradient(at 88% 90%, rgba(255, 224, 236, 0.40) 0px, transparent 48%),
+        radial-gradient(at 12% 92%, rgba(221, 214, 254, 0.44) 0px, transparent 46%);
+      background-attachment: fixed;
+    }
+
+    .ico {
+      width: 15px; height: 15px;
+      display: inline-block;
+      vertical-align: -2px;
+      flex-shrink: 0;
     }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 99px; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.16); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(15, 23, 42, 0.28); }
 
-    .card-surface {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 16px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    .apple-header {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.07);
     }
 
+    .card-surface {
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035), 0 12px 32px rgba(15, 23, 42, 0.045);
+      border-radius: 22px;
+    }
+
+    .segmented-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(118, 118, 128, 0.11);
+      padding: 4px;
+      border-radius: 13px;
+    }
     .nav-pill {
-      padding: 7px 13px;
-      border-radius: 10px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: #475569;
+      padding: 7px 14px;
+      border-radius: 9.5px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
       background: transparent;
       border: none;
       cursor: pointer;
-      transition: all 0.16s;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      white-space: nowrap;
     }
-    .nav-pill:hover { background: #f1f5f9; color: #0f172a; }
+    .nav-pill:hover { color: var(--ink); }
     .nav-pill.active {
-      background: linear-gradient(135deg, #4f46e5, #059669);
-      color: #ffffff;
-      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.24);
+      background: #ffffff;
+      color: var(--ink);
+      font-weight: 700;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08), 0 0.5px 1px rgba(0, 0, 0, 0.06);
     }
 
     .sem-tab {
-      padding: 7px 12px;
-      border-radius: 11px;
-      font-size: 0.79rem;
-      font-weight: 800;
-      border: 1.5px solid #e2e8f0;
-      background: #ffffff;
-      color: #475569;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--ink-2);
       cursor: pointer;
-      transition: all 0.15s;
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
-    .sem-tab:hover { border-color: #a5b4fc; color: #312e81; }
+    .sem-tab:hover { background: #ffffff; border-color: rgba(0, 113, 227, 0.35); color: var(--blue); }
     .sem-tab.active {
-      background: #4f46e5;
-      border-color: #4f46e5;
+      background: var(--ink);
+      border-color: var(--ink);
       color: #ffffff;
-      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.22);
+      box-shadow: 0 4px 12px rgba(29, 29, 31, 0.16);
     }
     .sem-tab.done:not(.active) {
-      border-color: #6ee7b7;
-      background: #ecfdf5;
-      color: #065f46;
+      border-color: rgba(22, 163, 74, 0.30);
+      background: rgba(220, 252, 231, 0.78);
+      color: #166534;
     }
+
+    .apple-input {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(15, 23, 42, 0.11);
+      border-radius: 11px;
+      transition: all 0.15s ease;
+    }
+    .apple-input:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.14);
+      background: #ffffff;
+    }
+
+    .btn-apple-primary {
+      background: var(--blue);
+      color: #ffffff;
+      border-radius: 12px;
+      font-weight: 600;
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 2px 8px rgba(0, 113, 227, 0.22);
+    }
+    .btn-apple-primary:hover { background: var(--blue-hover); transform: translateY(-0.5px); }
+    .btn-apple-primary:active { transform: scale(0.985); }
+
+    .btn-apple-tint {
+      background: rgba(0, 113, 227, 0.10);
+      color: var(--blue);
+      border-radius: 11px;
+      font-weight: 600;
+      transition: all 0.16s ease;
+    }
+    .btn-apple-tint:hover { background: rgba(0, 113, 227, 0.16); }
+
+    .btn-apple-mint {
+      background: #0f766e;
+      color: #ffffff;
+      border-radius: 12px;
+      font-weight: 600;
+      transition: all 0.16s ease;
+      box-shadow: 0 2px 8px rgba(15, 118, 110, 0.18);
+    }
+    .btn-apple-mint:hover { background: #115e59; }
+
+    .btn-apple-neutral {
+      background: rgba(15, 23, 42, 0.055);
+      color: var(--ink-2);
+      border-radius: 11px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .btn-apple-neutral:hover { background: rgba(15, 23, 42, 0.10); color: var(--ink); }
 
     .course-card {
       position: relative;
-      border: 1.5px solid #e2e8f0;
-      border-radius: 12px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 15px;
       background: #ffffff;
-      padding: 9px 11px;
+      padding: 12px 14px;
       cursor: pointer;
-      transition: all 0.14s ease;
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
       user-select: none;
     }
     .course-card:hover {
-      border-color: #818cf8;
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.08);
+      border-color: rgba(0, 113, 227, 0.40);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
       transform: translateY(-1px);
     }
     .course-card.rec-all {
-      border-color: #a5b4fc;
-      background: linear-gradient(180deg, #eef2ff 0%, #ffffff 68%);
+      border-color: rgba(99, 102, 241, 0.34);
+      background: linear-gradient(180deg, rgba(238, 242, 255, 0.72) 0%, #ffffff 78%);
     }
     .course-card.rec-multi {
-      border-color: #6ee7b7;
-      background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 68%);
+      border-color: rgba(16, 185, 129, 0.34);
+      background: linear-gradient(180deg, rgba(236, 253, 245, 0.72) 0%, #ffffff 78%);
     }
     .course-card.rec-one {
-      border-color: #bae6fd;
-      background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 68%);
+      border-color: rgba(14, 165, 233, 0.30);
+      background: linear-gradient(180deg, rgba(240, 249, 255, 0.72) 0%, #ffffff 78%);
     }
     .course-card.selected {
-      border-color: #059669 !important;
-      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%) !important;
-      box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.2);
+      border-color: #0071e3 !important;
+      background: linear-gradient(160deg, rgba(235, 246, 255, 0.96) 0%, rgba(232, 252, 245, 0.92) 100%) !important;
+      box-shadow: 0 0 0 2px rgba(0, 113, 227, 0.18), 0 6px 16px rgba(0, 113, 227, 0.08);
     }
     .course-card.dup-disabled {
-      opacity: 0.52;
-      background: #f8fafc;
+      opacity: 0.48;
+      background: rgba(248, 250, 252, 0.8);
       border-style: dashed;
     }
-    .course-card.dimmed { opacity: 0.36; }
+    .course-card.dimmed { opacity: 0.34; }
 
     .view-section { display: none; }
-    .view-section.active { display: block; }
+    .view-section.active { display: block; animation: fadeIn 0.22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
     .toast-banner {
-      position: fixed; bottom: 22px; right: 22px; z-index: 300;
-      background: #0f172a; color: #ffffff;
-      padding: 12px 18px; border-radius: 12px;
-      font-size: 0.85rem; font-weight: 600;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
-      border-left: 4px solid #10b981;
-      display: none; align-items: center; gap: 10px; max-width: 460px;
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 300;
+      background: rgba(29, 29, 31, 0.90);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #ffffff;
+      padding: 12px 22px; border-radius: 999px;
+      font-size: 0.84rem; font-weight: 600;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+      display: none; align-items: center; gap: 10px; max-width: 92vw;
     }
-    .toast-banner.show { display: flex; animation: slideUp 0.22s ease; }
-    @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .toast-banner.show { display: flex; animation: toastPop 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes toastPop { from { opacity: 0; transform: translate(-50%, 14px) scale(0.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 
     .modal-overlay {
       position: fixed; inset: 0; z-index: 250;
-      background: rgba(15, 23, 42, 0.55);
-      backdrop-filter: blur(4px);
+      background: rgba(15, 23, 42, 0.32);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       display: none; align-items: center; justify-content: center;
-      padding: 16px;
+      padding: 18px;
     }
     .modal-overlay.open { display: flex; }
     .modal-card {
-      background: #ffffff;
-      border-radius: 18px;
-      max-width: 760px; width: 100%;
-      max-height: 88vh; overflow-y: auto;
-      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
-      padding: 22px 24px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 24px;
+      max-width: 720px; width: 100%;
+      max-height: 86vh; overflow-y: auto;
+      box-shadow: 0 28px 70px rgba(15, 23, 42, 0.20);
+      padding: 26px 28px;
     }
 
     .drop-zone {
-      border: 2px dashed #a5b4fc;
-      background: linear-gradient(135deg, #eef2ff 0%, #f0fdf4 100%);
-      border-radius: 16px;
-      transition: all 0.2s;
+      border: 1.5px dashed rgba(0, 113, 227, 0.34);
+      background: linear-gradient(135deg, rgba(235, 245, 255, 0.65) 0%, rgba(236, 253, 245, 0.55) 100%);
+      border-radius: 18px;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    .drop-zone:hover { border-color: var(--blue); background: rgba(235, 245, 255, 0.85); }
     .drop-zone.dragover {
-      border-color: #059669;
-      background: #d1fae5;
-      transform: scale(1.01);
+      border-color: #0d9488;
+      background: rgba(209, 250, 229, 0.78);
+      transform: scale(1.008);
+    }
+
+    .hairline-t { border-top: 1px solid rgba(15, 23, 42, 0.07); }
+    .hairline-b { border-bottom: 1px solid rgba(15, 23, 42, 0.07); }
+    .soft-strip {
+      background: rgba(241, 245, 249, 0.62);
+      border-radius: 15px;
     }
 
     #printReportArea { display: none; }
@@ -171,7 +284,7 @@
         display: block !important;
         padding: 0;
         font-size: 11px;
-        line-height: 1.45;
+        line-height: 1.48;
       }
       .print-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
       .print-table th, .print-table td {
@@ -185,130 +298,120 @@
 </head>
 <body>
   <div id="appShell">
-    <!-- 상단 네비게이션 바 -->
-    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-        <!-- 좌측 브랜드 -->
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 text-white grid place-items-center text-lg shadow-sm shrink-0">
-            🧭
+    <header class="sticky top-0 z-50 apple-header">
+      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-[11px] bg-gradient-to-br from-[#0071e3] to-[#34c759] text-white grid place-items-center shadow-sm shrink-0">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <span class="font-black text-base sm:text-lg tracking-tight text-slate-900">학점나침반</span>
-              <span class="hidden sm:inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">2022 개정</span>
+              <span class="font-bold text-[17px] tracking-tight text-[#1d1d1f]">학점나침반</span>
+              <span class="hidden sm:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#0071e3]/10 text-[#0071e3]">2022 개정</span>
             </div>
-            <div class="text-[11px] text-slate-500 truncate hidden md:block">고교학점제 선택과목 설계 · 복수학과 비교 상담 플랫폼</div>
+            <div class="text-[11px] text-[#6e6e73] truncate hidden lg:block">고교학점제 선택과목 설계 · 진로 상담 플랫폼</div>
           </div>
         </div>
 
-        <!-- 중앙 메인 네비게이션 -->
-        <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-          <button class="nav-pill active" data-view="student" onclick="switchView('student')">
-            🧭 <span class="hidden sm:inline">학생 설계</span>
+        <nav class="segmented-nav">
+          <button class="nav-pill active" data-view="builder" id="navBuilderBtn" onclick="switchView('builder')">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg> <span class="hidden sm:inline">1. 학교 맞춤형 제작</span><span class="sm:hidden">제작</span>
           </button>
-          <button class="nav-pill" data-view="builder" id="navBuilderBtn" onclick="switchView('builder')">
-            🏫 <span class="hidden sm:inline">교사 편제 빌더</span>
+          <button class="nav-pill" data-view="student" onclick="switchView('student')">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg> <span class="hidden sm:inline">2. 학생 화면 체험</span><span class="sm:hidden">체험</span>
           </button>
           <button class="nav-pill" data-view="aggregate" id="navAggBtn" onclick="switchView('aggregate')">
-            📊 <span class="hidden sm:inline">수요조사 집계</span>
-            <span id="navAggBadge" class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500 text-white font-extrabold">20명</span>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> <span class="hidden sm:inline">3. 수요조사 집계</span><span class="sm:hidden">집계</span>
+            <span id="navAggBadge" class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#0071e3]/12 text-[#0071e3] font-bold">20명</span>
           </button>
         </nav>
 
-        <!-- 우측 현재 적용 학교 배지 -->
         <div class="flex items-center gap-2 shrink-0">
-          <div id="schoolPresetSwitchWrap" class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl">
-            <span class="text-xs font-extrabold text-emerald-800" id="headerSchoolLabel">🏫 새빛고등학교 (2026)</span>
-            <button onclick="openPresetQuickMenu()" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 underline ml-1">변경</button>
+          <div id="schoolPresetSwitchWrap" class="flex items-center gap-2 bg-white/80 border border-black/[0.07] px-3 py-1.5 rounded-full shadow-xs">
+            <span class="text-[#0071e3]"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg></span>
+            <span class="text-xs font-semibold text-[#1d1d1f]" id="headerSchoolLabel">새빛고등학교 (2026)</span>
+            <button onclick="openPresetQuickMenu()" class="text-[11px] font-semibold text-[#0071e3] hover:underline ml-0.5">전환</button>
           </div>
-          <button id="studentLockUnlockBtn" onclick="unlockTeacherModes()" class="hidden text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600">
-            🔓 교사 모드
+          <button id="studentLockUnlockBtn" onclick="unlockTeacherModes()" class="hidden inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full btn-apple-neutral">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg> 교사 모드
           </button>
         </div>
       </div>
     </header>
 
-    <!-- ==================== VIEW 1: 학생 과목 설계 · 복수학과 비교 ==================== -->
-    <main id="view-student" class="view-section active max-w-[1440px] mx-auto px-4 sm:px-6 py-4">
-      <!-- STEP 1: 학생 정보(학번·성명) + 희망학과 선택 -->
-      <section class="card-surface p-3.5 sm:p-4 mb-3.5 bg-gradient-to-r from-indigo-50/70 via-white to-emerald-50/70 border-indigo-100 space-y-3">
-        <!-- 상단 줄: 학생 정보 (눈에 잘 띄게!) + 빠른 진로 조합 -->
-        <div class="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-indigo-100/80">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-black text-slate-800 bg-white px-2.5 py-1 rounded-lg border border-indigo-200 shadow-sm flex items-center gap-1.5">
-              👤 학생 정보
-              <input type="text" id="stuNumInput" placeholder="학번 (예: 10101)" class="w-28 px-2 py-0.5 rounded bg-indigo-50/60 border border-indigo-200 text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500" />
-              <input type="text" id="stuNameInput" placeholder="성명 (예: 김OO)" class="w-24 px-2 py-0.5 rounded bg-indigo-50/60 border border-indigo-200 text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500" />
-            </span>
-            <span class="text-xs font-extrabold text-emerald-700 hidden md:inline" id="studentSchoolBadge">🏫 새빛고등학교 (2026 입학)</span>
+    <!-- ==================== VIEW 1 (TAB 2): 학생 화면 체험 ==================== -->
+    <main id="view-student" class="view-section max-w-[1380px] mx-auto px-4 sm:px-6 py-6">
+      <section class="card-surface mb-6 overflow-hidden">
+        <div class="px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 hairline-b">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6e6e73]">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> <span>학생 정보</span>
+            </div>
+            <input type="text" id="stuNumInput" placeholder="학번 (예: 10101)" class="w-28 px-3 py-1.5 apple-input text-xs font-semibold text-[#1d1d1f]" />
+            <input type="text" id="stuNameInput" placeholder="성명 (예: 김OO)" class="w-24 px-3 py-1.5 apple-input text-xs font-semibold text-[#1d1d1f]" />
+            <span class="text-xs font-medium text-[#6e6e73] hidden md:inline ml-1" id="studentSchoolBadge">새빛고등학교 · 2026 입학</span>
           </div>
 
-          <div class="flex items-center gap-1 flex-wrap">
-            <span class="text-[11px] font-bold text-slate-400 mr-0.5">빠른 조합:</span>
-            <button onclick="applyQuickCombo(['컴퓨터공학','전자공학','인공지능'])" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 text-indigo-700">💻 컴공·전자·AI</button>
-            <button onclick="applyQuickCombo(['의예','약학','생명과학'])" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 text-emerald-700">🩺 의·약·생명</button>
-            <button onclick="applyQuickCombo(['경영','경제','심리'])" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-sky-700">📈 경영·경제·심리</button>
-            <button onclick="applyQuickCombo(['국어교육','역사교육','사회교육'])" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-white hover:bg-violet-50 border border-slate-200 text-violet-700">🎓 사범·교육</button>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] font-medium text-[#6e6e73] mr-1">추천 조합</span>
+            <button onclick="applyQuickCombo(['컴퓨터공학','전자공학','인공지능'])" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#eef4ff] hover:bg-[#dfeaff] text-[#005bb5] transition">컴공·전자·AI</button>
+            <button onclick="applyQuickCombo(['의예','약학','생명과학'])" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#ecfdf5] hover:bg-[#d1fae5] text-[#047857] transition">의예·약학·생명</button>
+            <button onclick="applyQuickCombo(['경영','경제','심리'])" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#f0f9ff] hover:bg-[#e0f2fe] text-[#0369a1] transition">경영·경제·심리</button>
+            <button onclick="applyQuickCombo(['국어교육','역사교육','사회교육'])" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#f5f3ff] hover:bg-[#ede9fe] text-[#6d28d9] transition">사범·교육</button>
           </div>
         </div>
 
-        <!-- 하단 줄: STEP 1 희망학과 선택 (최대 3개) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
+        <div class="px-5 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-3 items-center hairline-b">
           <div class="lg:col-span-7 flex flex-wrap sm:flex-nowrap items-center gap-2">
-            <span class="text-[11px] font-black text-indigo-700 bg-indigo-100 px-2 py-1 rounded-md shrink-0">STEP 1 학과</span>
-            <select id="fieldSelect" onchange="onFieldSelectChange()" class="w-full sm:w-32 px-2 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"></select>
-            <select id="majorSelect" class="w-full sm:w-40 px-2 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"></select>
-            <button onclick="addSelectedMajor()" class="shrink-0 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">
+            <span class="text-[11px] font-bold text-[#0071e3] uppercase tracking-wide shrink-0 mr-1">희망학과</span>
+            <select id="fieldSelect" onchange="onFieldSelectChange()" class="w-full sm:w-32 px-3 py-2 apple-input text-xs font-semibold text-[#1d1d1f]"></select>
+            <select id="majorSelect" class="w-full sm:w-40 px-3 py-2 apple-input text-xs font-semibold text-[#1d1d1f]"></select>
+            <button onclick="addSelectedMajor()" class="shrink-0 px-4 py-2 btn-apple-primary text-xs">
               + 추가
             </button>
-            <div class="relative flex-1 min-w-[150px]">
-              <input type="text" id="majorSearchInput" oninput="onMajorSearchInput()" placeholder="🔍 학과명 검색" autocomplete="off"
-                     class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-emerald-500" />
-              <div id="majorSearchDropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-56 overflow-y-auto"></div>
+            <div class="relative flex-1 min-w-[160px]">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#86868b] pointer-events-none"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+              <input type="text" id="majorSearchInput" oninput="onMajorSearchInput()" placeholder="학과명 바로 검색" autocomplete="off"
+                     class="w-full pl-8 pr-3 py-2 apple-input text-xs text-[#1d1d1f]" />
+              <div id="majorSearchDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-black/10 rounded-2xl shadow-xl z-40 max-h-60 overflow-y-auto py-1"></div>
             </div>
           </div>
           <div class="lg:col-span-5 flex items-center gap-1.5 flex-wrap justify-start lg:justify-end" id="selectedMajorsWrap"></div>
         </div>
-      </section>
 
-      <!-- 컴팩트 비교 분석 바 (2탭: 복수학과 교집합 / 2028 권역별 대학 겹침 요약 + 눌러서 보기) -->
-      <section class="card-surface mb-4 overflow-hidden">
-        <div class="px-4 py-2.5 bg-slate-50/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button id="compTabInter" onclick="setCompTab('intersection')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white transition">
-              🎯 복수학과 교집합
-            </button>
-            <button id="compTabUniv" onclick="setCompTab('univ')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
-              🎓 2028 대학별 겹침 비교 (10개대)
-            </button>
-            <span id="compQuickSummary" class="text-xs font-semibold text-slate-600 ml-1 hidden sm:inline"></span>
+        <div class="px-5 sm:px-6 py-3 bg-slate-50/45 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="inline-flex bg-black/[0.06] p-1 rounded-xl gap-1">
+              <button id="compTabInter" onclick="setCompTab('intersection')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-[#1d1d1f] shadow-xs transition inline-flex items-center gap-1.5">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg> 복수학과 교집합
+              </button>
+              <button id="compTabUniv" onclick="setCompTab('univ')" class="px-3 py-1 rounded-lg text-xs font-semibold text-[#6e6e73] hover:text-[#1d1d1f] transition inline-flex items-center gap-1.5">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg> 2028 권역별 대학 비교 (10개대)
+              </button>
+            </div>
+            <span id="compQuickSummary" class="text-xs font-medium text-[#6e6e73] ml-1 hidden sm:inline"></span>
           </div>
-          <button onclick="toggleCompPanel()" id="compCollapseBtn" class="text-xs font-bold text-slate-500 hover:text-indigo-700 px-2 py-1 rounded-lg hover:bg-slate-100">
-            접기 ▲
+          <button onclick="toggleCompPanel()" id="compCollapseBtn" class="text-xs font-semibold text-[#6e6e73] hover:text-[#1d1d1f] px-2.5 py-1 rounded-lg hover:bg-black/[0.04] transition">
+            접기
           </button>
         </div>
 
-        <div id="compPanelBody" class="p-3.5 sm:p-4">
-          <!-- 서브탭 1: 복수학과 교집합 -->
-          <div id="compViewIntersection" class="space-y-2.5 text-xs"></div>
+        <div id="compPanelBody" class="px-5 sm:px-6 py-4 hairline-t">
+          <div id="compViewIntersection" class="space-y-3 text-xs"></div>
 
-          <!-- 서브탭 2: 2028 권역별 대학 비교 (학과 탭 + N개대 중 겹침 과목 요약 + 대학 클릭 상세) -->
-          <div id="compViewUniv" class="hidden space-y-3 text-xs">
+          <div id="compViewUniv" class="hidden space-y-3.5 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap" id="univMajorTabs"></div>
               <div class="flex items-center gap-1 flex-wrap" id="regionFilterBtns">
-                <button onclick="setRegionFilter('전체')" data-reg="전체" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white">전체</button>
-                <button onclick="setRegionFilter('수도권')" data-reg="수도권" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600">수도권</button>
-                <button onclick="setRegionFilter('충청권')" data-reg="충청권" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600">충청</button>
-                <button onclick="setRegionFilter('호남권')" data-reg="호남권" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600">호남</button>
-                <button onclick="setRegionFilter('영남권')" data-reg="영남권" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600">영남</button>
+                <button onclick="setRegionFilter('전체')" data-reg="전체" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1d1d1f] text-white">전체</button>
+                <button onclick="setRegionFilter('수도권')" data-reg="수도권" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/[0.05] text-[#424245]">수도권</button>
+                <button onclick="setRegionFilter('충청권')" data-reg="충청권" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/[0.05] text-[#424245]">충청</button>
+                <button onclick="setRegionFilter('호남권')" data-reg="호남권" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/[0.05] text-[#424245]">호남</button>
+                <button onclick="setRegionFilter('영남권')" data-reg="영남권" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/[0.05] text-[#424245]">영남</button>
               </div>
             </div>
-
-            <div id="univOverlapSummary" class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100"></div>
-
-            <div class="space-y-2">
+            <div id="univOverlapSummary" class="soft-strip p-3.5"></div>
+            <div class="space-y-2.5">
               <div class="flex flex-wrap items-center gap-1.5" id="univSelectorPills"></div>
               <div id="univSingleDetailBox"></div>
             </div>
@@ -316,287 +419,290 @@
         </div>
       </section>
 
-      <!-- 메인 2단: 좌측 STEP 2 학기별 과목 선택(영역 구분 표시) / 우측 독립 스크롤 점검 & 상담메모 고정 -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <!-- 좌측 8칸 -->
-        <div class="lg:col-span-8 flex flex-col gap-3.5">
-          <div class="card-surface p-3.5 flex flex-col gap-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">STEP 2</span>
-                <span class="text-sm font-black text-slate-900">학기별 선택과목 설계</span>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 flex flex-col gap-4">
+          <div class="card-surface p-5 flex flex-col gap-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div>
+                <h2 class="text-[17px] font-bold tracking-tight text-[#1d1d1f] m-0">학기별 선택과목 설계</h2>
+                <p class="text-xs text-[#6e6e73] mt-0.5 mb-0">원하는 과목 카드를 눌러 선택하고, 우측 <span class="font-semibold">i</span> 버튼으로 과목 상세를 확인하세요.</p>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
-                <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer">
-                  <input type="checkbox" id="highlightOnlyCheck" onchange="renderCourseBoard()" class="rounded text-indigo-600" />
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#424245] cursor-pointer px-2.5 py-1.5 rounded-xl hover:bg-black/[0.04]">
+                  <input type="checkbox" id="highlightOnlyCheck" onchange="renderCourseBoard()" class="rounded accent-[#0071e3]" />
                   권장과목만 강조
                 </label>
-                <button onclick="autoFillRecommendedOnly()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white text-xs font-extrabold shadow-sm transition" title="희망학과 권장과목만 담고, 나머지는 학생이 직접 고르도록 비워둡니다">
-                  ⚡ 권장과목만 자동 담기
+                <button onclick="autoFillRecommendedOnly()" class="px-3.5 py-2 btn-apple-tint text-xs inline-flex items-center gap-1.5" title="희망학과 권장과목만 담고, 나머지는 직접 선택하도록 비워둡니다">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg> 권장과목만 자동 담기
                 </button>
-                <button onclick="clearStudentPicks()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-                  ↺ 초기화
+                <button onclick="clearStudentPicks()" class="px-3 py-2 btn-apple-neutral text-xs inline-flex items-center gap-1.5">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> 초기화
                 </button>
               </div>
             </div>
 
             <div class="flex items-center gap-1.5 flex-wrap" id="semesterTabsBar"></div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="font-bold text-slate-600">평가기준:</span>
-                <span><span class="px-1.5 py-0.5 rounded border bg-rose-50 text-rose-700 border-rose-200 font-bold">5등급</span> 상대5등급</span>
-                <span><span class="px-1.5 py-0.5 rounded border bg-emerald-50 text-emerald-700 border-emerald-200 font-bold">절대(A~E)</span> 사과융합9</span>
-                <span><span class="px-1.5 py-0.5 rounded border bg-sky-50 text-sky-700 border-sky-200 font-bold">절대(A~C)</span> 체·예·탐실</span>
-                <span><span class="px-1.5 py-0.5 rounded border bg-slate-100 text-slate-600 border-slate-200 font-bold">P/F</span> 교양</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 hairline-t text-[11px] text-[#6e6e73]">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-semibold text-[#424245]">2022 평가기준</span>
+                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>5등급 상대</span>
+                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>절대(A~E) 사과융합9</span>
+                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>절대(A~C) 체·예·탐실</span>
+                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>P/F 교양</span>
               </div>
-              <button onclick="toggleFixedPanel()" class="font-bold text-indigo-600 hover:underline">
-                📌 학교지정 과목 <span id="fixedCreditsSummary"></span> <span id="fixedToggleIcon">▼</span>
+              <button onclick="toggleFixedPanel()" class="font-semibold text-[#0071e3] hover:underline inline-flex items-center gap-1">
+                학교지정 과목 <span id="fixedCreditsSummary"></span> <span id="fixedToggleIcon">펼치기</span>
               </button>
             </div>
 
-            <div id="fixedCoursesBody" class="hidden pt-2 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 text-xs"></div>
+            <div id="fixedCoursesBody" class="hidden pt-3 hairline-t grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs"></div>
           </div>
 
-          <div id="electiveBoardContainer" class="flex flex-col gap-4"></div>
+          <div id="electiveBoardContainer" class="flex flex-col gap-5"></div>
         </div>
 
-        <!-- 우측 4칸: 독립 스크롤 패널 + 하단 상담메모·출력 버튼 상시 고정 -->
-        <aside class="lg:col-span-4 lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-86px)] card-surface flex flex-col overflow-hidden">
-          <div class="p-3.5 border-b border-slate-200 bg-white shrink-0">
-            <div class="flex items-center justify-between mb-1.5">
-              <h3 class="text-sm font-black text-slate-900 m-0">📐 졸업요건 · 192학점 점검</h3>
-              <span id="overallStatusBadge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">설계 중</span>
+        <aside class="lg:col-span-4 lg:sticky lg:top-[80px] lg:max-h-[calc(100vh-98px)] card-surface flex flex-col overflow-hidden">
+          <div class="p-5 hairline-b shrink-0">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">졸업요건 · 192학점 점검</h3>
+              <span id="overallStatusBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">설계 중</span>
             </div>
-            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
-              <div class="flex justify-between items-baseline mb-1">
-                <span class="text-[11px] font-bold text-slate-600">총 이수 학점 (창체 <span id="valCreativeCred">18</span> 포함)</span>
-                <span class="text-base font-black text-indigo-700"><span id="valTotalCred">0</span> <span class="text-xs font-bold text-slate-400">/ <span id="valTargetCred">192</span></span></span>
-              </div>
-              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                <div id="totalCredBar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
-              </div>
-              <div class="flex justify-between text-[11px] text-slate-500 mt-1">
-                <span>교과 <strong id="valCourseCred" class="text-slate-800">0</strong></span>
-                <span>국·영·수 <strong id="valBasicCred" class="text-slate-800">0</strong></span>
-                <span>생활·교양 <strong id="valLifeCred" class="text-slate-800">0</strong></span>
-              </div>
+            <div class="flex justify-between items-baseline mb-2">
+              <span class="text-xs text-[#6e6e73] font-medium">총 이수 학점 (창체 <span id="valCreativeCred">18</span> 포함)</span>
+              <span class="text-xl font-bold text-[#1d1d1f] tracking-tight"><span id="valTotalCred">0</span><span class="text-xs font-medium text-[#86868b] ml-0.5">/ <span id="valTargetCred">192</span>학점</span></span>
+            </div>
+            <div class="w-full h-2 bg-black/[0.07] rounded-full overflow-hidden mb-2.5">
+              <div id="totalCredBar" class="h-full bg-[#0071e3] rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-[#6e6e73]">
+              <span>교과 <strong id="valCourseCred" class="text-[#1d1d1f]">0</strong></span>
+              <span>국·영·수 <strong id="valBasicCred" class="text-[#1d1d1f]">0</strong></span>
+              <span>생활·교양 <strong id="valLifeCred" class="text-[#1d1d1f]">0</strong></span>
             </div>
           </div>
 
-          <div class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs">
+          <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4 text-xs">
             <div>
-              <div class="font-extrabold text-slate-700 mb-1.5 flex items-center justify-between">
-                <span>🛡️ 규칙 · 위계 검증</span>
-                <span id="ruleSummaryCount" class="text-[11px] font-bold text-slate-500"></span>
+              <div class="font-semibold text-[#1d1d1f] mb-2 flex items-center justify-between">
+                <span class="inline-flex items-center gap-1.5"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> 규칙 · 위계 검증</span>
+                <span id="ruleSummaryCount" class="text-[11px] font-medium text-[#6e6e73]"></span>
               </div>
               <div id="validationList" class="space-y-1.5"></div>
             </div>
 
-            <div class="border-t border-slate-200 pt-2.5">
-              <div class="font-extrabold text-slate-700 mb-1.5">📊 교과(군)별 필수 이수 학점</div>
-              <div id="areaCreditsGrid" class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]"></div>
+            <div class="pt-4 hairline-t">
+              <div class="font-semibold text-[#1d1d1f] mb-2.5">교과(군)별 필수 이수 학점</div>
+              <div id="areaCreditsGrid" class="grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]"></div>
             </div>
           </div>
 
-          <div class="p-3.5 bg-indigo-50/50 border-t border-indigo-200/80 shrink-0 space-y-2">
+          <div class="p-4 bg-white/75 hairline-t shrink-0 space-y-2.5">
             <div>
-              <label for="studentMemoInput" class="block text-[11px] font-black text-indigo-900 mb-1">📝 담임·진로 상담 시 질문 메모 (상담지에 자동 기재)</label>
-              <textarea id="studentMemoInput" rows="2" placeholder="예: 3학년 미적분Ⅱ와 데이터 과학 중 어떤 과목이 유리할까요?"
-                        class="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs focus:outline-none focus:border-indigo-500"></textarea>
+              <label for="studentMemoInput" class="block text-[11px] font-semibold text-[#424245] mb-1.5">담임·진로 상담 시 질문 메모 (상담지에 출력)</label>
+              <textarea id="studentMemoInput" rows="2" placeholder="예: 3학년 미적분Ⅱ와 데이터 과학 중 어떤 조합이 유리할까요?"
+                        class="w-full px-3 py-2 apple-input text-xs text-[#1d1d1f] resize-none"></textarea>
             </div>
-            <button onclick="printCounselingSheet()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
-              🖨️ 진로·선택과목 상담지 인쇄 (PDF)
+            <button onclick="printCounselingSheet()" class="w-full py-2.5 px-4 btn-apple-primary text-[13px] flex items-center justify-center gap-2">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> 진로·선택과목 상담지 인쇄 (PDF)
             </button>
-            <button onclick="openSubmitModal()" class="w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
-              📤 선생님께 선택 결과 제출하기
+            <button onclick="openSubmitModal()" class="w-full py-2.5 px-4 btn-apple-mint text-xs flex items-center justify-center gap-1.5">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> 선생님께 선택 결과 제출하기
             </button>
           </div>
         </aside>
       </div>
     </main>
 
-    <!-- ==================== VIEW 2: 교사 편제표 빌더 (엑셀 변환 · 비교 검토) ==================== -->
-    <main id="view-builder" class="view-section max-w-[1440px] mx-auto px-4 sm:px-6 py-5">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div class="lg:col-span-8 flex flex-col gap-4">
-          <section class="card-surface p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <!-- ==================== VIEW 2 (TAB 1): 1. 학교 맞춤형 제작 ==================== -->
+    <main id="view-builder" class="view-section active max-w-[1380px] mx-auto px-4 sm:px-6 py-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 flex flex-col gap-5">
+          <section class="card-surface p-6">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
               <div>
-                <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">100% 무서버 브라우저 자동 변환</span>
-                <h2 class="text-lg font-black text-slate-900 mt-1 mb-0">📂 학교 교육과정 학점 배당표 엑셀(.xlsx) 업로드</h2>
+                <span class="text-[11px] font-semibold text-[#0071e3] tracking-wide">STEP 1 · 무서버 브라우저 자동 변환</span>
+                <h2 class="text-xl font-bold tracking-tight text-[#1d1d1f] mt-0.5 mb-0">학교 교육과정 학점 배당표 업로드</h2>
               </div>
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <button onclick="downloadSampleExcel('saebit')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
-                  📥 샘플1: 서울형 배당표.xlsx
+              <div class="flex items-center gap-2 flex-wrap">
+                <button onclick="downloadSampleExcel('saebit')" class="text-xs px-3 py-1.5 btn-apple-tint inline-flex items-center gap-1.5">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 서울형 샘플.xlsx
                 </button>
-                <button onclick="downloadSampleExcel('hangyeol')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
-                  📥 샘플2: 나이스형 배당표.xlsx
+                <button onclick="downloadSampleExcel('hangyeol')" class="text-xs px-3 py-1.5 btn-apple-neutral inline-flex items-center gap-1.5">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 나이스형 샘플.xlsx
                 </button>
               </div>
             </div>
 
-            <div id="excelDropZone" class="drop-zone p-6 text-center cursor-pointer" onclick="document.getElementById('excelFileInput').click()">
+            <div id="excelDropZone" class="drop-zone p-7 text-center cursor-pointer" onclick="document.getElementById('excelFileInput').click()">
               <input type="file" id="excelFileInput" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(event)" />
-              <div class="text-3xl mb-1.5">📊</div>
-              <div class="text-sm font-extrabold text-slate-800">학교 학점 배당표 엑셀(.xlsx)을 이곳에 끌어다 놓거나 클릭해 업로드하세요</div>
-              <p class="text-xs text-slate-500 mt-1 mb-0">
-                전국 시도교육청 양식(<strong>학기열 병합 <code>15(택5)</code></strong>)과 나이스 출력 양식(<strong>별도 <code>선택 과목수</code> 열 <code>택(3)</code></strong>)을 자동 인식합니다.
+              <div class="w-11 h-11 rounded-2xl bg-white text-[#0071e3] shadow-xs grid place-items-center mx-auto mb-2.5">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="text-sm font-bold text-[#1d1d1f]">학교 학점 배당표 엑셀(.xlsx)을 드래그하거나 클릭해 선택하세요</div>
+              <p class="text-xs text-[#6e6e73] mt-1 mb-0">
+                전국 시도교육청 양식(<code>15(택5)</code> 병합)과 나이스 출력 양식(<code>선택 과목수</code> 열)을 자동 인식합니다.
               </p>
             </div>
 
-            <div id="excelParseStatus" class="hidden mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2"></div>
+            <div id="excelParseStatus" class="hidden mt-4 p-4 soft-strip text-xs space-y-2"></div>
 
-            <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="font-bold text-slate-500">또는 내장된 표준 프리셋 불러오기:</span>
+            <div class="mt-4 pt-4 hairline-t flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-medium text-[#6e6e73]">또는 내장된 표준 예시 학교로 바로 시작하기</span>
               <div class="flex gap-2">
-                <button onclick="loadSchoolPreset('saebit')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 font-bold transition">🏫 새빛고 (통합 선택군형)</button>
-                <button onclick="loadSchoolPreset('hangyeol')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 font-bold transition">🏫 한결고 (나이스 블록형)</button>
+                <button onclick="loadSchoolPreset('saebit')" class="px-3.5 py-1.5 rounded-full btn-apple-neutral text-xs">새빛고 (통합 선택군형)</button>
+                <button onclick="loadSchoolPreset('hangyeol')" class="px-3.5 py-1.5 rounded-full btn-apple-neutral text-xs">한결고 (나이스 블록형)</button>
               </div>
             </div>
           </section>
 
-          <!-- 원본 배당표 비교·검토 표 + 학교지정 편집 -->
-          <section class="card-surface p-5 border-emerald-200/80">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <section class="card-surface p-6">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
               <div>
-                <h3 class="text-base font-black text-slate-900 m-0">🔍 원본 배당표 비교·검토 (학교지정 · 학기별 학점 검산)</h3>
-                <p class="text-xs text-slate-500 mt-0.5 mb-0">엑셀 원본의 하단 <strong>‘교과 이수 학점 소계’</strong>와 아래 표가 일치하는지 확인하고, 누락된 학교지정 과목은 바로 수정하세요.</p>
+                <span class="text-[11px] font-semibold text-[#0f766e] tracking-wide">STEP 2 · 편제표 검산</span>
+                <h3 class="text-lg font-bold tracking-tight text-[#1d1d1f] mt-0.5 mb-0">원본 배당표 비교·검토</h3>
+                <p class="text-xs text-[#6e6e73] mt-1 mb-0">엑셀 원본의 하단 교과 이수 학점 소계와 아래 표가 일치하는지 확인하고, 학교지정 과목을 바로 수정할 수 있습니다.</p>
               </div>
-              <button onclick="toggleFixedEditor()" id="fixedEditorToggleBtn" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
-                ✏️ 학교지정 과목 편집 접기 ▲
+              <button onclick="toggleFixedEditor()" id="fixedEditorToggleBtn" class="px-3 py-1.5 rounded-full btn-apple-neutral text-xs">
+                학교지정 과목 편집 접기
               </button>
             </div>
 
-            <div class="overflow-x-auto mb-4">
-              <table class="w-full text-xs border-collapse border border-slate-200 rounded-xl overflow-hidden">
-                <thead class="bg-slate-100 text-slate-700">
+            <div class="overflow-x-auto mb-5 rounded-2xl border border-black/[0.07]">
+              <table class="w-full text-xs border-collapse bg-white/90">
+                <thead class="bg-slate-50/90 text-[#424245]">
                   <tr>
-                    <th class="p-2 border border-slate-200 text-center w-24">학기</th>
-                    <th class="p-2 border border-slate-200 text-left">학교지정 과목 (학점)</th>
-                    <th class="p-2 border border-slate-200 text-left">학생 선택군 요약</th>
-                    <th class="p-2 border border-slate-200 text-center w-24">교과 소계</th>
+                    <th class="p-3 border-b border-black/[0.06] text-center w-24 font-semibold">학기</th>
+                    <th class="p-3 border-b border-black/[0.06] text-left font-semibold">학교지정 과목 (학점)</th>
+                    <th class="p-3 border-b border-black/[0.06] text-left font-semibold">학생 선택군 요약</th>
+                    <th class="p-3 border-b border-black/[0.06] text-center w-24 font-semibold">교과 소계</th>
                   </tr>
                 </thead>
-                <tbody id="builderAuditTableBody"></tbody>
+                <tbody id="builderAuditTableBody" class="divide-y divide-black/[0.05]"></tbody>
               </table>
             </div>
 
-            <div id="builderFixedEditorWrap" class="space-y-3 pt-2 border-t border-slate-200"></div>
+            <div id="builderFixedEditorWrap" class="space-y-3 pt-4 hairline-t"></div>
           </section>
 
-          <section class="card-surface p-5">
-            <h3 class="text-base font-black text-slate-900 mb-3">⚙️ 우리 학교 기본 정보 & 선택 규칙</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4 text-xs">
+          <section class="card-surface p-6">
+            <h3 class="text-lg font-bold tracking-tight text-[#1d1d1f] mb-4">학교 기본 정보 및 선택 규칙</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3.5 mb-5 text-xs">
               <div class="sm:col-span-2">
-                <label class="block font-bold text-slate-600 mb-1">학교명</label>
-                <input type="text" id="bldSchoolName" oninput="syncBuilderMeta()" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-bold" />
+                <label class="block font-semibold text-[#6e6e73] mb-1.5">학교명</label>
+                <input type="text" id="bldSchoolName" oninput="syncBuilderMeta()" class="w-full px-3.5 py-2.5 apple-input font-semibold text-[#1d1d1f]" />
               </div>
               <div>
-                <label class="block font-bold text-slate-600 mb-1">입학년도</label>
-                <input type="text" id="bldYear" oninput="syncBuilderMeta()" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-bold" />
+                <label class="block font-semibold text-[#6e6e73] mb-1.5">입학년도</label>
+                <input type="text" id="bldYear" oninput="syncBuilderMeta()" class="w-full px-3.5 py-2.5 apple-input font-semibold text-[#1d1d1f]" />
               </div>
               <div>
-                <label class="block font-bold text-slate-600 mb-1">창체 / 목표 총학점</label>
-                <div class="flex gap-1.5">
-                  <input type="number" id="bldCreative" oninput="syncBuilderMeta()" class="w-1/2 px-2 py-2 rounded-lg border border-slate-300 font-mono font-bold text-center" />
-                  <input type="number" id="bldTargetTotal" oninput="syncBuilderMeta()" class="w-1/2 px-2 py-2 rounded-lg border border-slate-300 font-mono font-bold text-center" />
+                <label class="block font-semibold text-[#6e6e73] mb-1.5">창체 / 목표 총학점</label>
+                <div class="flex gap-2">
+                  <input type="number" id="bldCreative" oninput="syncBuilderMeta()" class="w-1/2 px-2 py-2.5 apple-input font-semibold text-center" />
+                  <input type="number" id="bldTargetTotal" oninput="syncBuilderMeta()" class="w-1/2 px-2 py-2.5 apple-input font-semibold text-center" />
                 </div>
               </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mb-5 text-xs soft-strip p-4">
               <div>
-                <label class="block font-bold text-slate-600 mb-1">국·영·수 최대 총학점</label>
-                <input type="number" id="bldMaxBasicCred" oninput="syncBuilderMeta()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono font-bold" />
+                <label class="block font-semibold text-[#6e6e73] mb-1.5">국·영·수 최대 학점</label>
+                <input type="number" id="bldMaxBasicCred" oninput="syncBuilderMeta()" class="w-full px-3 py-2 apple-input font-semibold" />
               </div>
               <div>
-                <label class="block font-bold text-slate-600 mb-1">국·영·수 최대 선택수</label>
-                <input type="number" id="bldMaxBasicCnt" oninput="syncBuilderMeta()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono font-bold" />
+                <label class="block font-semibold text-[#6e6e73] mb-1.5">국·영·수 최대 선택수</label>
+                <input type="number" id="bldMaxBasicCnt" oninput="syncBuilderMeta()" class="w-full px-3 py-2 apple-input font-semibold" />
               </div>
               <div>
-                <label class="block font-bold text-slate-600 mb-1">생활·교양 최소 총학점</label>
-                <input type="number" id="bldMinLifeCred" oninput="syncBuilderMeta()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono font-bold" />
+                <label class="block font-semibold text-[#6e6e73] mb-1.5">생활·교양 최소 학점</label>
+                <input type="number" id="bldMinLifeCred" oninput="syncBuilderMeta()" class="w-full px-3 py-2 apple-input font-semibold" />
               </div>
               <div>
-                <label class="block font-bold text-slate-600 mb-1">생활·교양 최소 선택수</label>
-                <input type="number" id="bldMinLifeCnt" oninput="syncBuilderMeta()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono font-bold" />
+                <label class="block font-semibold text-[#6e6e73] mb-1.5">생활·교양 최소 선택수</label>
+                <input type="number" id="bldMinLifeCnt" oninput="syncBuilderMeta()" class="w-full px-3 py-2 apple-input font-semibold" />
               </div>
             </div>
 
-            <div class="border-t border-slate-200 pt-3">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-extrabold text-slate-700">📌 학교별 추가 조건 (예: 2-1 과학 최대 3과목, 제2외국어·교양 1과목 이상)</span>
-                <button onclick="openAddCustomRuleModal()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200">+ 조건 추가</button>
+            <div class="pt-4 hairline-t">
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-xs font-semibold text-[#424245]">학교별 추가 조건 (예: 2-1 과학 최대 3과목, 제2외국어·교양 1과목 이상)</span>
+                <button onclick="openAddCustomRuleModal()" class="text-xs px-3 py-1.5 btn-apple-tint">+ 조건 추가</button>
               </div>
               <div id="customRulesList" class="space-y-1.5 text-xs"></div>
             </div>
           </section>
 
-          <section class="card-surface p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h3 class="text-base font-black text-slate-900 m-0">🧩 학기별 선택군(‘N과목 중 택M’) 편집</h3>
-              <button onclick="addNewElectiveGroup()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
-                + 새 선택군 블록 추가
+          <section class="card-surface p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 class="text-lg font-bold tracking-tight text-[#1d1d1f] m-0">학기별 선택군(N과목 중 택M) 편집</h3>
+              <button onclick="addNewElectiveGroup()" class="px-3.5 py-2 btn-apple-mint text-xs">
+                + 새 선택군 추가
               </button>
             </div>
             <div id="builderGroupsWrap" class="space-y-4"></div>
           </section>
         </div>
 
-        <aside class="lg:col-span-4 lg:sticky lg:top-[72px] flex flex-col gap-4">
-          <div class="card-surface p-5 border-indigo-200 bg-gradient-to-b from-indigo-50/50 to-white">
-            <h3 class="text-base font-black text-slate-900 mb-1">🔗 우리 학교 전용 링크 · QR 발급</h3>
-            <p class="text-xs text-slate-600 leading-relaxed mb-3">
-              서버 없이, 설정한 <strong>우리 학교 편제표와 규칙 전체를 압축 URL과 QR 코드</strong>로 만들어 학생들에게 배포합니다.
+        <aside class="lg:col-span-4 lg:sticky lg:top-[80px] flex flex-col gap-5">
+          <div class="card-surface p-6">
+            <span class="text-[11px] font-semibold text-[#0071e3] tracking-wide">STEP 3 · 학생 배포</span>
+            <h3 class="text-lg font-bold tracking-tight text-[#1d1d1f] mt-0.5 mb-1.5">전용 링크 · QR 코드 발급</h3>
+            <p class="text-xs text-[#6e6e73] leading-relaxed mb-4">
+              별도 서버 없이 우리 학교 편제표와 규칙을 압축 링크와 QR 코드로 만들어 학생들에게 배포합니다.
             </p>
 
-            <div id="localFileNotice" class="hidden mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 space-y-2">
-              <div class="font-extrabold">💡 현재 내 컴퓨터 파일(<code>file://</code>)에서 실행 중입니다</div>
-              <div>웹에 배포(GitHub Pages 등)한 뒤 누르면 자동으로 인터넷 공유 링크가 생성됩니다. 아래에 배포 주소를 입력해 미리 생성할 수도 있습니다.</div>
-              <input type="url" id="deployBaseUrlInput" placeholder="예: https://creditmap-demo.github.io/creditmap/"
-                     class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-mono" />
+            <div id="localFileNotice" class="hidden mb-4 p-3.5 rounded-2xl bg-amber-50/90 text-[11px] text-amber-900 space-y-2">
+              <div class="font-bold">로컬 파일(file://) 환경에서 실행 중입니다</div>
+              <div class="text-amber-800/90 leading-relaxed">GitHub Pages 등에 배포한 뒤 생성하면 자동으로 인터넷 공유 주소가 완성됩니다. 아래에 배포 예정 주소를 미리 입력해 테스트할 수도 있습니다.</div>
+              <input type="url" id="deployBaseUrlInput" placeholder="https://example.github.io/creditmap/"
+                     class="w-full px-3 py-2 apple-input text-xs font-mono" />
             </div>
 
-            <button onclick="generateSchoolShareLink()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white text-sm font-black shadow-md transition mb-3">
-              ✨ 우리 학교 전용 링크 & QR 코드 생성
+            <button onclick="generateSchoolShareLink()" class="w-full py-3 px-4 btn-apple-primary text-sm flex items-center justify-center gap-2 mb-2.5">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> 우리 학교 전용 링크 & QR 생성
+            </button>
+            <button onclick="switchView('student')" class="w-full py-2.5 px-4 rounded-xl bg-[#1d1d1f] hover:bg-[#333336] text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 mb-4">
+              2단계: 학생 입장에서 체험해 보기 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </button>
 
-            <div id="shareResultBox" class="hidden space-y-3 pt-3 border-t border-slate-200">
+            <div id="shareResultBox" class="hidden space-y-3.5 pt-4 hairline-t">
               <div>
-                <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                <div class="flex justify-between text-[11px] font-semibold text-[#6e6e73] mb-1.5">
                   <span>학생 배포용 전용 링크</span>
-                  <span id="shareUrlLength" class="text-emerald-700"></span>
+                  <span id="shareUrlLength" class="text-[#0f766e]"></span>
                 </div>
-                <textarea id="shareUrlOutput" rows="3" readonly class="w-full p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed"></textarea>
+                <textarea id="shareUrlOutput" rows="3" readonly class="w-full p-3 rounded-xl bg-[#1d1d1f] text-[#a7f3d0] font-mono text-[11px] leading-relaxed"></textarea>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <button onclick="copyShareUrl()" class="py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">📋 링크 복사</button>
-                <button onclick="previewShareUrl()" class="py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">👁️ 학생 화면 체험</button>
+                <button onclick="copyShareUrl()" class="py-2 px-3 btn-apple-tint text-xs inline-flex items-center justify-center gap-1.5"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> 링크 복사</button>
+                <button onclick="previewShareUrl()" class="py-2 px-3 btn-apple-neutral text-xs inline-flex items-center justify-center gap-1.5"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> 새 탭 열기</button>
               </div>
-              <div class="bg-white border border-slate-200 rounded-xl p-4 flex flex-col items-center">
-                <canvas id="qrCanvas" class="mb-2 rounded-lg border border-slate-100"></canvas>
-                <div id="qrStatusMsg" class="text-[11px] font-bold text-slate-500 text-center mb-2">학생 스마트폰으로 스캔하면 우리 학교 편제표로 즉시 접속됩니다</div>
-                <button onclick="downloadQRPng()" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">📥 QR 이미지(.png) 저장</button>
+              <div class="soft-strip p-4 flex flex-col items-center">
+                <canvas id="qrCanvas" class="mb-2.5 rounded-xl bg-white p-1 shadow-xs"></canvas>
+                <div id="qrStatusMsg" class="text-[11px] font-medium text-[#6e6e73] text-center mb-2.5">스마트폰 카메라로 스캔하면 우리 학교 편제표로 즉시 접속됩니다</div>
+                <button onclick="downloadQRPng()" class="px-3.5 py-1.5 rounded-full bg-white border border-black/10 hover:bg-slate-50 text-[#1d1d1f] text-[11px] font-semibold inline-flex items-center gap-1.5"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> QR 이미지 저장</button>
               </div>
             </div>
 
-            <div class="mt-4 pt-3.5 border-t border-slate-200 grid grid-cols-2 gap-2">
-              <button onclick="exportSchoolConfigJSON()" class="py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">💾 편제 설정 저장</button>
-              <button onclick="document.getElementById('schoolJsonInput').click()" class="py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">📂 설정 불러오기</button>
+            <div class="mt-4 pt-4 hairline-t grid grid-cols-2 gap-2">
+              <button onclick="exportSchoolConfigJSON()" class="py-2 px-3 btn-apple-neutral text-xs inline-flex items-center justify-center gap-1.5"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 설정 백업</button>
+              <button onclick="document.getElementById('schoolJsonInput').click()" class="py-2 px-3 btn-apple-neutral text-xs inline-flex items-center justify-center gap-1.5"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> 설정 복원</button>
               <input type="file" id="schoolJsonInput" accept=".json" class="hidden" onchange="importSchoolConfigJSON(event)" />
             </div>
 
-            <details class="mt-3 pt-3 border-t border-slate-200 text-xs">
-              <summary class="cursor-pointer font-bold text-slate-500 hover:text-slate-800 select-none">⚙️ 고급 설정: 구글 시트 자동 수합·불러오기 연동 (선택)</summary>
-              <div class="mt-2.5 space-y-2 text-[11px] text-slate-600">
+            <details class="mt-4 pt-4 hairline-t text-xs">
+              <summary class="cursor-pointer font-semibold text-[#6e6e73] hover:text-[#1d1d1f] select-none flex items-center gap-1.5">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg> 고급 설정: 구글 시트 자동 수합·불러오기 (선택)
+              </summary>
+              <div class="mt-3 space-y-2.5 text-[11px] text-[#6e6e73]">
                 <p class="m-0 leading-relaxed">
-                  별도 서버 없이 <strong>내 구글 스프레드시트</strong>로 학생 선택을 자동 제출받고, <strong>[수요조사 집계]</strong> 탭에서 원클릭으로 불러올 수 있습니다.
+                  내 구글 스프레드시트로 학생 선택을 자동 제출받고, 3번 집계 탭에서 원클릭으로 불러올 수 있습니다.
                 </p>
                 <input type="url" id="bldGasUrl" oninput="syncBuilderMeta()" placeholder="https://script.google.com/macros/s/.../exec"
-                       class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono" />
-                <button type="button" onclick="openGasGuideModal()" class="w-full py-1.5 px-3 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-extrabold">
-                  📋 구글 Apps Script 코드 복사 & 3단계 연동 가이드
+                       class="w-full px-3 py-2 apple-input text-xs font-mono text-[#1d1d1f]" />
+                <button type="button" onclick="openGasGuideModal()" class="w-full py-2 px-3 btn-apple-tint text-xs inline-flex items-center justify-center gap-1.5">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> Apps Script 코드 복사 & 3단계 가이드
                 </button>
               </div>
             </details>
@@ -605,119 +711,122 @@
       </div>
     </main>
 
-    <!-- ==================== VIEW 3: 교사 수요조사 집계 대시보드 ==================== -->
-    <main id="view-aggregate" class="view-section max-w-[1440px] mx-auto px-4 sm:px-6 py-5">
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-4">
-        <div class="card-surface p-4 flex items-center justify-between">
+    <!-- ==================== VIEW 3 (TAB 3): 3. 교사 수요조사 집계 ==================== -->
+    <main id="view-aggregate" class="view-section max-w-[1380px] mx-auto px-4 sm:px-6 py-6">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+        <div class="card-surface p-5 flex items-center justify-between">
           <div>
-            <div class="text-xs font-bold text-slate-500">집계된 학생 수 (<span id="aggSchoolNameTag">새빛고등학교</span>)</div>
-            <div class="text-2xl font-black text-slate-900 mt-0.5" id="aggTotalStudents">0명</div>
+            <div class="text-xs font-medium text-[#6e6e73]">집계된 학생 (<span id="aggSchoolNameTag">새빛고등학교</span>)</div>
+            <div class="text-2xl font-bold tracking-tight text-[#1d1d1f] mt-1" id="aggTotalStudents">0명</div>
           </div>
-          <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 grid place-items-center text-xl">👥</div>
+          <div class="w-10 h-10 rounded-2xl bg-[#0071e3]/10 text-[#0071e3] grid place-items-center"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
         </div>
-        <div class="card-surface p-4 flex items-center justify-between">
+        <div class="card-surface p-5 flex items-center justify-between">
           <div>
-            <div class="text-xs font-bold text-slate-500">졸업요건 · 규칙 통과율</div>
-            <div class="text-2xl font-black text-emerald-600 mt-0.5" id="aggPassRate">0%</div>
+            <div class="text-xs font-medium text-[#6e6e73]">졸업요건 · 규칙 통과율</div>
+            <div class="text-2xl font-bold tracking-tight text-[#0d9488] mt-1" id="aggPassRate">0%</div>
           </div>
-          <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 grid place-items-center text-xl">✅</div>
+          <div class="w-10 h-10 rounded-2xl bg-emerald-500/12 text-emerald-600 grid place-items-center"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
         </div>
-        <div class="card-surface p-4 flex items-center justify-between">
+        <div class="card-surface p-5 flex items-center justify-between">
           <div>
-            <div class="text-xs font-bold text-slate-500">소수선택(폐강 주의) 과목</div>
-            <div class="text-2xl font-black text-amber-600 mt-0.5" id="aggLowDemandCnt">0개</div>
+            <div class="text-xs font-medium text-[#6e6e73]">소수선택(폐강 주의)</div>
+            <div class="text-2xl font-bold tracking-tight text-amber-600 mt-1" id="aggLowDemandCnt">0개</div>
           </div>
-          <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 grid place-items-center text-xl">⚠️</div>
+          <div class="w-10 h-10 rounded-2xl bg-amber-500/12 text-amber-600 grid place-items-center"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
         </div>
-        <div class="card-surface p-4 flex items-center justify-between">
+        <div class="card-surface p-5 flex items-center justify-between">
           <div>
-            <div class="text-xs font-bold text-slate-500">공동교육과정 수요(미개설)</div>
-            <div class="text-2xl font-black text-indigo-600 mt-0.5" id="aggMissingDemandCnt">0개</div>
+            <div class="text-xs font-medium text-[#6e6e73]">미개설(공동교육과정) 수요</div>
+            <div class="text-2xl font-bold tracking-tight text-[#0071e3] mt-1" id="aggMissingDemandCnt">0개</div>
           </div>
-          <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 grid place-items-center text-xl">🌐</div>
+          <div class="w-10 h-10 rounded-2xl bg-sky-500/12 text-sky-600 grid place-items-center"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
         </div>
       </div>
 
-      <div class="card-surface p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="card-surface p-4 sm:px-5 mb-5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="document.getElementById('multiStudentJsonInput').click()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">
-            📂 결과 파일(.json) 불러오기
+          <button onclick="document.getElementById('multiStudentJsonInput').click()" class="px-3.5 py-2 btn-apple-primary text-xs inline-flex items-center gap-1.5">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> 결과 파일(.json)
           </button>
           <input type="file" id="multiStudentJsonInput" accept=".json" multiple class="hidden" onchange="importStudentSubmissions(event)" />
-          <button onclick="openPasteCodeModal()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold transition">
-            📋 제출 코드 붙여넣기
+          <button onclick="openPasteCodeModal()" class="px-3.5 py-2 btn-apple-tint text-xs inline-flex items-center gap-1.5">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> 제출 코드 붙여넣기
           </button>
-          <button onclick="fetchFromGoogleSheet()" class="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-extrabold transition">
-            ☁️ 구글 시트에서 자동 불러오기
+          <button onclick="fetchFromGoogleSheet()" class="px-3.5 py-2 btn-apple-mint text-xs inline-flex items-center gap-1.5">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg> 구글 시트에서 자동 불러오기
           </button>
-          <button onclick="generateDemoClassForCurrentSchool()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold transition">
-            ⚡ 가상 학급(20명) 체험 생성
+          <button onclick="configureGasUrlPrompt()" class="px-3 py-2 btn-apple-neutral text-xs inline-flex items-center gap-1.5" title="연결된 구글 Apps Script 웹앱 주소 설정">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> 시트 주소 <span id="aggGasStatusDot" class="inline-block w-2 h-2 rounded-full bg-slate-300"></span>
           </button>
-          <button onclick="clearAllSubmissions()" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">
-            🗑️ 비우기
+          <button onclick="generateDemoClassForCurrentSchool()" class="px-3.5 py-2 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 text-amber-800 text-xs font-semibold transition inline-flex items-center gap-1.5">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg> 가상 학급(20명) 체험
+          </button>
+          <button onclick="clearAllSubmissions()" class="px-3 py-2 btn-apple-neutral text-xs inline-flex items-center gap-1">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg> 비우기
           </button>
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
-          <label class="text-xs font-bold text-slate-600 flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
-            분반 기준:
-            <input type="number" id="classSizeInput" value="25" min="10" max="40" onchange="renderAggregateView()" class="w-12 text-center font-mono font-bold bg-white border border-slate-300 rounded px-1 py-0.5" />명
+          <label class="text-xs font-semibold text-[#424245] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/[0.04]">
+            분반 기준
+            <input type="number" id="classSizeInput" value="25" min="10" max="40" onchange="renderAggregateView()" class="w-11 text-center font-semibold bg-white border border-black/10 rounded-lg px-1 py-0.5" />명
           </label>
-          <button onclick="exportAggregateCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
-            📥 학생별 선택표 CSV
+          <button onclick="exportAggregateCSV()" class="px-3.5 py-2 btn-apple-neutral text-xs inline-flex items-center gap-1.5">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 학생별 CSV
           </button>
-          <button onclick="exportSubjectSummaryCSV()" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow-sm transition">
-            📊 과목별 수요요약 CSV
+          <button onclick="exportSubjectSummaryCSV()" class="px-3.5 py-2 btn-apple-neutral text-xs inline-flex items-center gap-1.5">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 과목별 요약 CSV
           </button>
         </div>
       </div>
 
-      <div id="aggEmptyState" class="hidden card-surface p-10 text-center space-y-3 mb-5">
-        <div class="text-4xl">📭</div>
-        <h3 class="text-base font-black text-slate-900 m-0">아직 <span id="aggEmptySchoolName">현재 학교</span>로 집계된 학생 데이터가 없습니다</h3>
-        <p class="text-xs text-slate-500 max-w-md mx-auto">
-          학생 제출 코드·파일을 불러오거나 구글 시트에서 가져오세요. 또는 아래 버튼으로 <strong>현재 학교 편제표에 맞춘 가상 학급 20명</strong>을 바로 생성해 볼 수 있습니다.
+      <div id="aggEmptyState" class="hidden card-surface p-12 text-center space-y-3 mb-5">
+        <div class="w-12 h-12 rounded-2xl bg-black/[0.05] text-[#6e6e73] grid place-items-center mx-auto"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <h3 class="text-base font-bold text-[#1d1d1f] m-0">아직 <span id="aggEmptySchoolName">현재 학교</span>로 집계된 학생 데이터가 없습니다</h3>
+        <p class="text-xs text-[#6e6e73] max-w-md mx-auto leading-relaxed">
+          학생 제출 코드·파일을 불러오거나 구글 시트에서 가져오세요. 또는 아래 버튼으로 현재 학교 편제표에 맞춘 가상 학급 20명을 바로 생성해 볼 수 있습니다.
         </p>
-        <button onclick="generateDemoClassForCurrentSchool()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 text-white text-xs font-extrabold shadow-md">
-          ⚡ 현재 학교 편제표로 가상 학급 20명 즉시 생성하기
+        <button onclick="generateDemoClassForCurrentSchool()" class="px-5 py-2.5 btn-apple-primary text-xs inline-flex items-center gap-1.5">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg> 현재 학교 편제표로 가상 학급 20명 생성
         </button>
       </div>
 
-      <div id="aggMainContent" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div class="lg:col-span-7 card-surface p-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h3 class="text-base font-black text-slate-900 m-0">📊 학기별 선택과목 희망 인원 · 예상 분반</h3>
+      <div id="aggMainContent" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-7 card-surface p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 class="text-base font-bold text-[#1d1d1f] m-0">학기별 선택과목 희망 인원 · 예상 분반</h3>
             <div class="flex gap-1" id="aggSemFilterBtns">
-              <button class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white" data-sem="all" onclick="setAggSemFilter('all')">전체</button>
-              <button class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600" data-sem="2-1" onclick="setAggSemFilter('2-1')">2-1</button>
-              <button class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600" data-sem="2-2" onclick="setAggSemFilter('2-2')">2-2</button>
-              <button class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600" data-sem="3-1" onclick="setAggSemFilter('3-1')">3-1</button>
-              <button class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600" data-sem="3-2" onclick="setAggSemFilter('3-2')">3-2</button>
+              <button class="px-3 py-1 rounded-full text-xs font-semibold bg-[#1d1d1f] text-white" data-sem="all" onclick="setAggSemFilter('all')">전체</button>
+              <button class="px-3 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]" data-sem="2-1" onclick="setAggSemFilter('2-1')">2-1</button>
+              <button class="px-3 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]" data-sem="2-2" onclick="setAggSemFilter('2-2')">2-2</button>
+              <button class="px-3 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]" data-sem="3-1" onclick="setAggSemFilter('3-1')">3-1</button>
+              <button class="px-3 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]" data-sem="3-2" onclick="setAggSemFilter('3-2')">3-2</button>
             </div>
           </div>
-          <div id="aggSubjectChart" class="space-y-2.5 max-h-[580px] overflow-y-auto pr-1"></div>
+          <div id="aggSubjectChart" class="divide-y divide-black/[0.06] max-h-[600px] overflow-y-auto pr-1"></div>
         </div>
 
-        <div class="lg:col-span-5 flex flex-col gap-4">
-          <div class="card-surface p-5">
-            <h3 class="text-sm font-black text-slate-900 mb-1">🌐 미개설 희망 권장과목 (공동교육과정·온라인학교 수요)</h3>
-            <p class="text-[11px] text-slate-500 mb-3">학생 희망학과에서 권장하지만 우리 학교 편제표에 미개설된 과목 순위입니다.</p>
+        <div class="lg:col-span-5 flex flex-col gap-5">
+          <div class="card-surface p-6">
+            <h3 class="text-[15px] font-bold text-[#1d1d1f] mb-1">미개설 희망 권장과목 (공동교육과정 수요)</h3>
+            <p class="text-[11px] text-[#6e6e73] mb-3.5">학생 희망학과에서 권장하지만 우리 학교 편제표에 미개설된 과목 순위입니다.</p>
             <div id="aggMissingChart" class="space-y-2 text-xs"></div>
           </div>
 
-          <div class="card-surface p-5">
-            <h3 class="text-sm font-black text-slate-900 mb-2.5">📋 제출 학생별 설계 · 오류 현황</h3>
+          <div class="card-surface p-6">
+            <h3 class="text-[15px] font-bold text-[#1d1d1f] mb-3">제출 학생별 설계 · 오류 현황</h3>
             <div class="max-h-[340px] overflow-y-auto">
               <table class="w-full text-xs text-left border-collapse">
-                <thead class="bg-slate-50 sticky top-0">
-                  <tr>
-                    <th class="p-2 border-b border-slate-200">학번·성명</th>
-                    <th class="p-2 border-b border-slate-200">희망학과</th>
-                    <th class="p-2 border-b border-slate-200 text-center">상태</th>
-                    <th class="p-2 border-b border-slate-200 text-right">조회</th>
+                <thead class="sticky top-0 bg-white/95 backdrop-blur">
+                  <tr class="text-[#6e6e73] border-b border-black/[0.08]">
+                    <th class="py-2 pr-2 font-semibold">학번·성명</th>
+                    <th class="py-2 px-2 font-semibold">희망학과</th>
+                    <th class="py-2 px-2 text-center font-semibold">상태</th>
+                    <th class="py-2 pl-2 text-right font-semibold">조회</th>
                   </tr>
                 </thead>
-                <tbody id="aggStudentTableBody"></tbody>
+                <tbody id="aggStudentTableBody" class="divide-y divide-black/[0.05]"></tbody>
               </table>
             </div>
           </div>
@@ -730,9 +839,9 @@
 
   <div id="infoModal" class="modal-overlay" onclick="if(event.target===this) closeInfoModal()">
     <div class="modal-card">
-      <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3 mb-4">
+      <div class="flex items-start justify-between gap-3 pb-4 mb-4 hairline-b">
         <div id="infoModalHeader"></div>
-        <button onclick="closeInfoModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold shrink-0">닫기 ✕</button>
+        <button onclick="closeInfoModal()" class="w-8 h-8 rounded-full bg-black/[0.06] hover:bg-black/[0.11] text-[#424245] text-sm font-semibold grid place-items-center shrink-0 transition" aria-label="닫기">&times;</button>
       </div>
       <div id="infoModalBody" class="space-y-4 text-sm"></div>
     </div>
@@ -742,28 +851,31 @@
     <span id="toastText"></span>
   </div>
 
-  <script>
+<script>
     (function () {
       const DATA = window.CREDITMAP_DATA;
+      const ICON_CHK = '<svg class="ico" style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+      const ICON_ALERT = '<svg class="ico" style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+      const ICON_WARN = '<svg class="ico" style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
       const SEMESTERS = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2'];
       const SEM_LABELS = { '1-1': '1학년 1학기', '1-2': '1학년 2학기', '2-1': '2학년 1학기', '2-2': '2학년 2학기', '3-1': '3학년 1학기', '3-2': '3학년 2학기' };
       const GROUP_COLORS = {
-        '국어': 'bg-rose-50 text-rose-700 border-rose-200',
-        '수학': 'bg-indigo-50 text-indigo-700 border-indigo-200',
-        '영어': 'bg-sky-50 text-sky-700 border-sky-200',
-        '사회': 'bg-amber-50 text-amber-800 border-amber-200',
-        '과학': 'bg-emerald-50 text-emerald-800 border-emerald-200',
-        '체육': 'bg-orange-50 text-orange-700 border-orange-200',
-        '예술': 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
-        '기술·가정/정보': 'bg-teal-50 text-teal-800 border-teal-200',
-        '제2외국어/한문': 'bg-violet-50 text-violet-700 border-violet-200',
-        '교양': 'bg-slate-100 text-slate-700 border-slate-200'
+        '국어': 'bg-rose-500/10 text-rose-700',
+        '수학': 'bg-indigo-500/10 text-indigo-700',
+        '영어': 'bg-sky-500/10 text-sky-700',
+        '사회': 'bg-amber-500/12 text-amber-800',
+        '과학': 'bg-emerald-500/10 text-emerald-700',
+        '체육': 'bg-orange-500/10 text-orange-700',
+        '예술': 'bg-fuchsia-500/10 text-fuchsia-700',
+        '기술·가정/정보': 'bg-teal-500/10 text-teal-700',
+        '제2외국어/한문': 'bg-violet-500/10 text-violet-700',
+        '교양': 'bg-slate-500/10 text-slate-600'
       };
       const AREA_SECTIONS = [
-        { key: '기초', label: '📚 기초 교과 (국어 · 수학 · 영어)', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
-        { key: '탐구', label: '🔬 탐구 교과 (사회 · 과학)', badge: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-        { key: '생활·교양', label: '🌐 생활 · 교양 (정보 · 제2외국어 · 교양)', badge: 'bg-teal-50 text-teal-800 border-teal-200' },
-        { key: '체육·예술', label: '🎨 체육 · 예술', badge: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200' }
+        { key: '기초', label: '기초 교과 · 국어 · 수학 · 영어', dot: 'bg-indigo-500' },
+        { key: '탐구', label: '탐구 교과 · 사회 · 과학', dot: 'bg-emerald-500' },
+        { key: '생활·교양', label: '생활·교양 · 정보 · 제2외국어 · 교양', dot: 'bg-teal-500' },
+        { key: '체육·예술', label: '체육 · 예술', dot: 'bg-fuchsia-500' }
       ];
       const REGION_COLORS = {
         '수도권': 'bg-indigo-100 text-indigo-800',
@@ -830,14 +942,61 @@
       }
 
       function evalBadgeInfo(ev) {
-        if (ev === '5등급') return { text: '5등급', full: '성취도 5단계(A~E) + 상대평가 5등급 병기', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
-        if (ev === '절대5') return { text: '절대(A~E)', full: '성취도 5단계(A~E) 절대평가 · 석차등급 미산출 (사회·과학 융합선택)', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-        if (ev === '절대3') return { text: '절대(A~C)', full: '성취도 3단계(A~C) 절대평가 · 석차등급 미산출 (체육·예술·과학탐구실험)', cls: 'bg-sky-50 text-sky-700 border-sky-200' };
-        return { text: 'P/F', full: '이수(P) / 미이수(F) 평가 · 석차등급 미산출 (교양 교과)', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+        if (ev === '5등급') return { text: '5등급', full: '성취도 5단계(A~E) + 상대평가 5등급 병기', cls: 'bg-rose-500/10 text-rose-700' };
+        if (ev === '절대5') return { text: '절대 A~E', full: '성취도 5단계(A~E) 절대평가 · 석차등급 미산출 (사회·과학 융합선택)', cls: 'bg-emerald-500/10 text-emerald-700' };
+        if (ev === '절대3') return { text: '절대 A~C', full: '성취도 3단계(A~C) 절대평가 · 석차등급 미산출 (체육·예술·과학탐구실험)', cls: 'bg-sky-500/10 text-sky-700' };
+        return { text: 'P/F', full: '이수(P) / 미이수(F) 평가 · 석차등급 미산출 (교양 교과)', cls: 'bg-slate-500/10 text-slate-600' };
+      }
+
+      // 2022 개정 제2외국어(8개 언어) vs 한문 엄밀 분리 판별 헬퍼
+      const HANMUN_NAMES = new Set(['한문', '한문 고전 읽기', '언어생활과 한자']);
+      const GENERIC_CAT_IDS = new Set([150, 151, 152, 153]);
+      function isPureForeignLang(name) {
+        const norm = normalizeSubjectName(name);
+        if (['제2외국어', '제2외국어 회화', '제2외국어 문화', '제2외국어/한문'].includes(norm)) return false;
+        const info = getSubjectInfo(norm);
+        return info.group === '제2외국어/한문' && !HANMUN_NAMES.has(norm) && !norm.includes('한문') && !norm.includes('한자');
+      }
+      function isForeignOrHanmun(name) {
+        const norm = normalizeSubjectName(name);
+        if (['제2외국어', '제2외국어 회화', '제2외국어 문화', '제2외국어/한문'].includes(norm)) return false;
+        return getSubjectInfo(norm).group === '제2외국어/한문';
+      }
+      function getCategoryOfferedMatches(catName, offeredMap) {
+        const keys = Object.keys(offeredMap);
+        if (catName === '제2외국어/한문') {
+          return keys.filter(n => isForeignOrHanmun(n));
+        }
+        if (catName === '제2외국어') {
+          const gen = keys.filter(n => isPureForeignLang(n) && getSubjectInfo(n).type === '일반');
+          return gen.length ? gen : keys.filter(n => isPureForeignLang(n));
+        }
+        if (catName === '제2외국어 회화') {
+          return keys.filter(n => isPureForeignLang(n) && getSubjectInfo(n).type === '진로');
+        }
+        if (catName === '제2외국어 문화') {
+          return keys.filter(n => isPureForeignLang(n) && getSubjectInfo(n).type === '융합');
+        }
+        return [];
+      }
+      function getCategoryTakenMatches(catName, takenList) {
+        if (catName === '제2외국어/한문') {
+          return takenList.filter(t => isForeignOrHanmun(t.name));
+        }
+        if (catName === '제2외국어') {
+          return takenList.filter(t => isPureForeignLang(t.name));
+        }
+        if (catName === '제2외국어 회화') {
+          return takenList.filter(t => isPureForeignLang(t.name) && getSubjectInfo(t.name).type === '진로');
+        }
+        if (catName === '제2외국어 문화') {
+          return takenList.filter(t => isPureForeignLang(t.name) && getSubjectInfo(t.name).type === '융합');
+        }
+        return [];
       }
 
       const state = {
-        view: 'student',
+        view: 'builder',
         studentLockedMode: false,
         school: JSON.parse(JSON.stringify(DATA.SCHOOL_PRESETS.saebit)),
         selectedMajors: ['컴퓨터공학', '전자공학'],
@@ -859,7 +1018,7 @@
       function showToast(msg, isWarn = false) {
         const el = document.getElementById('toastBanner');
         document.getElementById('toastText').innerText = msg;
-        el.style.borderLeftColor = isWarn ? '#f59e0b' : '#10b981';
+        el.style.background = isWarn ? 'rgba(180, 83, 9, 0.94)' : 'rgba(29, 29, 31, 0.90)';
         el.classList.add('show');
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.remove('show'), 3800);
@@ -949,14 +1108,21 @@
           m.recs.forEach(r => {
             weight[r] = (weight[r] || 0) + w;
             if (r.startsWith('제2외국어')) {
-              ['중국어', '일본어', '독일어', '프랑스어', '스페인어', '중국어 회화', '일본어 회화', '중국 문화', '일본 문화', '심화 중국어', '심화 일본어'].forEach(fl => {
+              DATA.SUBJECT_CATALOG.filter(s => isPureForeignLang(s.name)).map(s => s.name).forEach(fl => {
                 weight[fl] = (weight[fl] || 0) + w * 0.55;
               });
             }
           });
           const ug = DATA.UNIV_2028_GROUPS[m.univGroup];
           if (ug) {
-            ug.universities.forEach(u => { (u.core || []).forEach(c => { weight[c] = (weight[c] || 0) + 1.4; }); });
+            ug.universities.forEach(u => {
+              (u.core || []).forEach(c => {
+                weight[c] = (weight[c] || 0) + 1.4;
+                if (c === '제2외국어/한문') {
+                  DATA.SUBJECT_CATALOG.filter(s => isForeignOrHanmun(s.name)).forEach(s => { weight[s.name] = (weight[s.name] || 0) + 0.5; });
+                }
+              });
+            });
           }
         });
 
@@ -1053,17 +1219,17 @@
           <p class="text-xs text-slate-600">학교를 전환하면 새 학교 편제표에 맞게 선택과목과 수요조사 집계가 깔끔하게 초기화됩니다.</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button onclick="loadSchoolPreset('saebit'); closeInfoModal();" class="p-4 rounded-xl border-2 ${state.school.schoolName==='새빛고등학교'?'border-indigo-500 bg-indigo-50/50':'border-slate-200 hover:border-indigo-300'} text-left transition">
-              <div class="font-black text-slate-900 text-sm mb-1">🏫 새빛고등학교 (2026)</div>
+              <div class="font-black text-slate-900 text-sm mb-1">새빛고등학교 (2026)</div>
               <div class="text-xs text-slate-600">통합 선택군형 (2학년 학기별 택5, 3학년 택8 + 예술 택1 · 192학점)</div>
             </button>
             <button onclick="loadSchoolPreset('hangyeol'); closeInfoModal();" class="p-4 rounded-xl border-2 ${state.school.schoolName==='한결고등학교'?'border-emerald-500 bg-emerald-50/50':'border-slate-200 hover:border-emerald-300'} text-left transition">
-              <div class="font-black text-slate-900 text-sm mb-1">🏫 한결고등학교 (2026)</div>
+              <div class="font-black text-slate-900 text-sm mb-1">한결고등학교 (2026)</div>
               <div class="text-xs text-slate-600">나이스 블록 선택군형 (탐구 택3 + 기초 택1 + 정보·외국어 택1 · 192학점)</div>
             </button>
           </div>
           <div class="pt-3 border-t border-slate-200 flex justify-end">
             <button onclick="closeInfoModal(); switchView('builder');" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">
-              📂 내 학교 엑셀(.xlsx) 업로드하러 가기 →
+              내 학교 엑셀(.xlsx) 업로드하러 가기 →
             </button>
           </div>
         `;
@@ -1079,7 +1245,9 @@
       window.loadSchoolPreset = function (key) {
         const preset = DATA.SCHOOL_PRESETS[key];
         if (!preset) return;
+        const prevGas = state.school.gasUrl || localStorage.getItem('creditmap_gas_url') || '';
         state.school = JSON.parse(JSON.stringify(preset));
+        state.school.gasUrl = prevGas;
         state.picks = {};
         state.activeSemTab = getActiveSemesters(state.school)[0];
         state.submissions = buildVirtualClassForSchool(state.school);
@@ -1091,9 +1259,11 @@
       };
 
       function updateHeaderSchoolBadges() {
-        document.getElementById('headerSchoolLabel').innerText = `🏫 ${state.school.schoolName} (${state.school.admissionYear})`;
-        document.getElementById('studentSchoolBadge').innerText = `🏫 ${state.school.schoolName} (${state.school.admissionYear} 입학)`;
+        document.getElementById('headerSchoolLabel').innerText = `${state.school.schoolName} (${state.school.admissionYear})`;
+        document.getElementById('studentSchoolBadge').innerText = `${state.school.schoolName} · ${state.school.admissionYear} 입학`;
         document.getElementById('navAggBadge').innerText = `${state.submissions.length}명`;
+        const gasDot = document.getElementById('aggGasStatusDot');
+        if (gasDot) gasDot.className = 'inline-block w-2 h-2 rounded-full ml-0.5 align-middle ' + (state.school.gasUrl ? 'bg-emerald-500' : 'bg-slate-300');
       }
 
       window.setCompTab = function (tab) {
@@ -1104,11 +1274,11 @@
           document.getElementById('compCollapseBtn').innerText = '접기 ▲';
         }
         document.getElementById('compTabInter').className = tab === 'intersection'
-          ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white transition'
-          : 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition';
+          ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-[#1d1d1f] shadow-xs transition inline-flex items-center gap-1.5'
+          : 'px-3 py-1 rounded-lg text-xs font-semibold text-[#6e6e73] hover:text-[#1d1d1f] transition inline-flex items-center gap-1.5';
         document.getElementById('compTabUniv').className = tab === 'univ'
-          ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white transition'
-          : 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition';
+          ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-[#1d1d1f] shadow-xs transition inline-flex items-center gap-1.5'
+          : 'px-3 py-1 rounded-lg text-xs font-semibold text-[#6e6e73] hover:text-[#1d1d1f] transition inline-flex items-center gap-1.5';
         document.getElementById('compViewIntersection').classList.toggle('hidden', tab !== 'intersection');
         document.getElementById('compViewUniv').classList.toggle('hidden', tab !== 'univ');
       };
@@ -1116,7 +1286,7 @@
       window.toggleCompPanel = function () {
         state.compCollapsed = !state.compCollapsed;
         document.getElementById('compPanelBody').classList.toggle('hidden', state.compCollapsed);
-        document.getElementById('compCollapseBtn').innerText = state.compCollapsed ? '펼치기 ▼' : '접기 ▲';
+        document.getElementById('compCollapseBtn').innerText = state.compCollapsed ? '펼치기' : '접기';
       };
 
       window.setRegionFilter = function (reg) {
@@ -1124,8 +1294,8 @@
         state.activeUnivName = null;
         document.querySelectorAll('#regionFilterBtns button').forEach(btn => {
           btn.className = btn.dataset.reg === reg
-            ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white'
-            : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200';
+            ? 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1d1d1f] text-white'
+            : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/[0.05] text-[#424245] hover:bg-black/[0.09]';
         });
         renderUniv2028Panel(computeMajorIntersection(), validateDesign());
       };
@@ -1143,7 +1313,7 @@
 
       function initMajorSelectors() {
         const fSel = document.getElementById('fieldSelect');
-        fSel.innerHTML = Object.keys(DATA.FIELD_META).map(f => `<option value="${f}">${DATA.FIELD_META[f].icon} ${f}</option>`).join('');
+        fSel.innerHTML = Object.keys(DATA.FIELD_META).map(f => `<option value="${f}">${f}</option>`).join('');
         onFieldSelectChange();
       }
 
@@ -1184,7 +1354,7 @@
         dd.innerHTML = matches.length ? matches.map(m => `
           <button type="button" onclick="pickSearchedMajor('${m.name}')" class="w-full px-3 py-2 text-left text-xs hover:bg-indigo-50 flex justify-between items-center border-b border-slate-100 last:border-none">
             <span class="font-bold text-slate-800">${m.name}</span>
-            <span class="text-[11px] text-slate-400">${DATA.FIELD_META[m.field].icon} ${m.field}</span>
+            <span class="text-[11px] text-slate-400">${m.field}</span>
           </button>
         `).join('') : `<div class="p-3 text-xs text-slate-400">검색 결과가 없습니다.</div>`;
         dd.classList.remove('hidden');
@@ -1207,8 +1377,8 @@
         if (!majorObj) return false;
         const norm = normalizeSubjectName(subjName);
         if (majorObj.recs.includes(norm)) return true;
-        const info = getSubjectInfo(norm);
-        if (info.group === '제2외국어/한문' && !norm.includes('한문') && !norm.includes('한자')) {
+        if (isPureForeignLang(norm)) {
+          const info = getSubjectInfo(norm);
           if (info.type === '일반' && majorObj.recs.includes('제2외국어')) return true;
           if (info.type === '진로' && (majorObj.recs.includes('제2외국어 회화') || majorObj.recs.includes('제2외국어'))) return true;
           if (info.type === '융합' && (majorObj.recs.includes('제2외국어 문화') || majorObj.recs.includes('제2외국어'))) return true;
@@ -1234,6 +1404,49 @@
           });
         });
         return map;
+      }
+
+      // 학교 편제 그룹 ID가 달라도(예: 엑셀 xl_... vs 공유링크 g_0) 학기·과목명으로 자동 매핑
+      function normalizeSubmissionPicks(sc, stu) {
+        const rawPicks = (stu && stu.picks) || {};
+        const groups = sc.groups || [];
+        const hasDirectMatch = groups.some(g => Array.isArray(rawPicks[g.id]) && rawPicks[g.id].length > 0);
+        if (hasDirectMatch) return rawPicks;
+
+        const mapped = {};
+        const bySem = (stu && stu.picksBySem) || null;
+        if (bySem) {
+          const usedGlobal = new Set();
+          groups.forEach(g => {
+            const semSubjs = (bySem[g.sem] || []).map(normalizeSubjectName);
+            const gCourseNames = new Set((g.courses || []).map(c => normalizeSubjectName(c.name)));
+            const matched = [];
+            semSubjs.forEach(sn => {
+              if (matched.length < g.pick && gCourseNames.has(sn) && !usedGlobal.has(sn)) {
+                matched.push(sn);
+                usedGlobal.add(sn);
+              }
+            });
+            if (matched.length) mapped[g.id] = matched;
+          });
+          return mapped;
+        }
+
+        // Fallback: flatten all picked subject names and assign into matching groups
+        const allFlat = Object.values(rawPicks).flat().map(normalizeSubjectName);
+        const usedFlat = new Set();
+        groups.forEach(g => {
+          const gCourseNames = new Set((g.courses || []).map(c => normalizeSubjectName(c.name)));
+          const matched = [];
+          allFlat.forEach(sn => {
+            if (matched.length < g.pick && gCourseNames.has(sn) && !usedFlat.has(sn)) {
+              matched.push(sn);
+              usedFlat.add(sn);
+            }
+          });
+          if (matched.length) mapped[g.id] = matched;
+        });
+        return mapped;
       }
 
       function getStudentTakenList(sc = state.school, picks = state.picks) {
@@ -1267,16 +1480,14 @@
           const matched = majors.filter(mObj => majorRecommendsSubject(mObj, sName)).map(m => m.name);
           if (matched.length > 0) offeredMatches[sName] = matched;
         });
-        const isOfferedGenericLang = Object.keys(offered).some(n => {
-          const info = getSubjectInfo(n);
-          return info.group === '제2외국어/한문' && !n.includes('한문') && !n.includes('한자');
-        });
         const items = Object.entries(countMap).map(([name, mList]) => {
-          const isGenericLang = ['제2외국어', '제2외국어 회화', '제2외국어 문화'].includes(name);
+          const isCat = ['제2외국어', '제2외국어 회화', '제2외국어 문화', '제2외국어/한문'].includes(name);
+          const catMatches = isCat ? getCategoryOfferedMatches(name, offered) : [];
           const offObj = offered[name];
-          const isFixed = offObj ? offObj.isFixed : false;
-          const isOffered = Boolean(offObj) || (isGenericLang && isOfferedGenericLang);
-          return { name, majors: mList, count: mList.length, isFixed, isOffered, sems: offObj ? offObj.sems : [] };
+          const isFixed = offObj ? offObj.isFixed : (catMatches.length > 0 && catMatches.every(n => offered[n] && offered[n].isFixed));
+          const isOffered = Boolean(offObj) || catMatches.length > 0;
+          const sems = offObj ? offObj.sems : [...new Set(catMatches.flatMap(n => (offered[n] && offered[n].sems) || []))];
+          return { name, majors: mList, count: mList.length, isFixed, isOffered, sems, catMatches };
         });
         items.sort((a, b) => b.count - a.count || (b.isOffered - a.isOffered) || a.name.localeCompare(b.name, 'ko'));
         return { majors, items, offeredMatches, offered };
@@ -1319,11 +1530,17 @@
         if (totalCredits < (sc.targetTotalCredits || 192)) errors.push(`총 학점 부족 (${totalCredits}/${sc.targetTotalCredits || 192})`);
         else passes.push(`졸업 이수 학점 충족 (${totalCredits}학점)`);
 
-        const maxBasicCred = Number(rules.maxBasicCredits) || 81;
+        // 2022 개정 교육과정: 교과 174학점 기준 국·영·수 최대 81학점, 174학점 초과 편성 시 초과분의 50% 가산 허용
+        const plannedCourseCredits = SEMESTERS.reduce((sum, sem) => sum + (sc.fixed[sem] || []).reduce((a, b) => a + (Number(b.credits) || 0), 0), 0)
+          + (sc.groups || []).reduce((sum, g) => sum + g.pick * (g.courses.length ? (Number(g.courses[0].credits) || 3) : 3), 0);
+        const extraBasicAllowance = plannedCourseCredits > 174 ? Math.floor((plannedCourseCredits - 174) / 2) : 0;
+        const autoBasicLimit = 81 + extraBasicAllowance;
+        const configuredBasicLimit = Number(rules.maxBasicCredits) || 81;
+        const maxBasicCred = Math.max(configuredBasicLimit, autoBasicLimit);
         const maxBasicCnt = Number(rules.maxBasicElectiveCount) || 11;
-        if (basicTotalCredits > maxBasicCred) errors.push(`국·영·수 총 학점 초과 (${basicTotalCredits}/${maxBasicCred})`);
+        if (basicTotalCredits > maxBasicCred) errors.push(`국·영·수 총 학점 초과 (${basicTotalCredits}/${maxBasicCred}학점 · 교과 50% 상한 위반)`);
         else if (basicElectiveCnt > maxBasicCnt) errors.push(`국·영·수 선택 수 초과 (${basicElectiveCnt}/${maxBasicCnt}과목)`);
-        else passes.push(`기초교과(국·영·수) 상한 준수 (${basicTotalCredits}/${maxBasicCred}학점)`);
+        else passes.push(`기초교과(국·영·수) 상한 준수 (${basicTotalCredits}/${maxBasicCred}학점${extraBasicAllowance > 0 ? ', 초과분 50% 반영' : ''})`);
 
         const essentialChecks = [
           ['국어', 8], ['수학', 8], ['영어', 8], ['한국사', 6], ['사회', 8], ['과학', 10],
@@ -1394,12 +1611,12 @@
           wrap.innerHTML = `<span class="text-xs text-slate-400 font-semibold">희망학과를 1~3개 추가해 보세요.</span>`;
           return;
         }
-        const chipStyles = ['bg-indigo-600 text-white border-indigo-700', 'bg-emerald-600 text-white border-emerald-700', 'bg-sky-600 text-white border-sky-700'];
+        const chipStyles = ['bg-[#0071e3] text-white border-transparent', 'bg-[#0d9488] text-white border-transparent', 'bg-[#5856d6] text-white border-transparent'];
         wrap.innerHTML = state.selectedMajors.map((m, idx) => `
           <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-extrabold shadow-sm ${chipStyles[idx % 3]}">
             <span class="opacity-80">${idx + 1}지망</span>
             <button type="button" onclick="openMajorModal('${m}')" class="hover:underline" title="학과 백과 보기">${m} ⓘ</button>
-            <button type="button" onclick="removeSelectedMajor('${m}')" class="w-4 h-4 rounded-full bg-white/20 hover:bg-white/35 grid place-items-center text-[10px]">✕</button>
+            <button type="button" onclick="removeSelectedMajor('${m}')" class="w-4 h-4 rounded-full bg-white/20 hover:bg-white/35 grid place-items-center text-[10px]">×</button>
           </div>
         `).join('');
       }
@@ -1415,11 +1632,13 @@
         }
 
         const takenSet = new Set(val.taken.map(t => t.name));
-        const hasLang = val.taken.some(t => {
-          const info = getSubjectInfo(t.name);
-          return info.group === '제2외국어/한문' && !t.name.includes('한문') && !t.name.includes('한자');
-        });
-        const isTaken = (n) => takenSet.has(n) || (n.startsWith('제2외국어') && hasLang);
+        const isTaken = (n) => {
+          if (takenSet.has(n)) return true;
+          if (['제2외국어', '제2외국어 회화', '제2외국어 문화', '제2외국어/한문'].includes(n)) {
+            return getCategoryTakenMatches(n, val.taken).length > 0;
+          }
+          return false;
+        };
 
         const elecItems = inter.items.filter(it => !it.isFixed);
         const allCommon = elecItems.filter(it => it.count === mCnt && mCnt >= 2 && it.isOffered);
@@ -1430,15 +1649,15 @@
         const pickedCommonCnt = (mCnt >= 2 ? allCommon : singleOffered).filter(it => isTaken(it.name)).length;
         const baseTargetCnt = (mCnt >= 2 ? allCommon : singleOffered).length;
         quickSum.innerText = mCnt >= 2
-          ? `🔥 ${mCnt}학과 공통 ${allCommon.length}개 중 ${pickedCommonCnt}개 선택 · 미개설 ${notOffered.length}개`
-          : `📌 권장 선택과목 ${baseTargetCnt}개 중 ${pickedCommonCnt}개 선택`;
+          ? `${mCnt}학과 공통 ${allCommon.length}개 중 ${pickedCommonCnt}개 선택 · 미개설 ${notOffered.length}개`
+          : `권장 선택과목 ${baseTargetCnt}개 중 ${pickedCommonCnt}개 선택`;
 
         const renderChips = (list, baseCls) => list.map(it => {
           const picked = isTaken(it.name);
           return `
             <button type="button" onclick="openSubjectModal('${it.name}')"
                     class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border font-bold transition ${picked ? 'bg-emerald-600 text-white border-emerald-700' : baseCls}">
-              ${picked ? '✔ ' : ''}${it.name}${it.sems.length ? `<span class="text-[10px] opacity-75">(${it.sems[0]})</span>` : ''}
+              ${picked ? '✓ ' : ''}${it.name}${it.sems.length ? `<span class="text-[10px] opacity-75">(${it.sems[0]})</span>` : ''}
             </button>
           `;
         }).join('');
@@ -1446,32 +1665,32 @@
         let html = '';
         if (mCnt >= 2) {
           html += `
-            <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
-              <div class="font-extrabold text-indigo-800 mb-1.5">🔥 ${mCnt}개 학과 전체 공통 권장과목 (${allCommon.length}개 · 우선 선택 추천)</div>
+            <div class="p-3.5 rounded-2xl bg-[#eef4ff]/80">
+              <div class="font-extrabold text-indigo-800 mb-1.5">${mCnt}개 학과 전체 공통 권장과목 (${allCommon.length}개 · 우선 선택 추천)</div>
               <div class="flex flex-wrap gap-1.5">${allCommon.length ? renderChips(allCommon, 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-100') : '<span class="text-slate-400">해당 과목 없음</span>'}</div>
             </div>
           `;
         }
         if (partialCommon.length > 0) {
           html += `
-            <div class="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-100">
-              <div class="font-extrabold text-emerald-800 mb-1.5">⭐ 2개 학과 겹침 과목 (${partialCommon.length}개)</div>
+            <div class="p-3.5 rounded-2xl bg-[#ecfdf5]/80">
+              <div class="font-extrabold text-emerald-800 mb-1.5">2개 학과 겹침 과목 (${partialCommon.length}개)</div>
               <div class="flex flex-wrap gap-1.5">${renderChips(partialCommon, 'bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-100')}</div>
             </div>
           `;
         }
         if (mCnt === 1 && singleOffered.length > 0) {
           html += `
-            <div class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
-              <div class="font-extrabold text-indigo-800 mb-1.5">📌 ${inter.majors[0].name} 권장 — 우리 학교 개설 과목 (${singleOffered.length}개)</div>
+            <div class="p-3.5 rounded-2xl bg-[#eef4ff]/80">
+              <div class="font-extrabold text-indigo-800 mb-1.5">${inter.majors[0].name} 권장 — 우리 학교 개설 과목 (${singleOffered.length}개)</div>
               <div class="flex flex-wrap gap-1.5">${renderChips(singleOffered, 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-100')}</div>
             </div>
           `;
         }
         if (notOffered.length > 0) {
           html += `
-            <div class="p-2 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-wrap items-center gap-1">
-              <span class="font-extrabold text-amber-800 mr-1">⚠️ 미개설(공동교육과정 추천):</span>
+            <div class="p-3 rounded-2xl bg-amber-50/80 flex flex-wrap items-center gap-1">
+              <span class="font-extrabold text-amber-800 mr-1">미개설(공동교육과정 추천):</span>
               ${notOffered.slice(0, 10).map(it => `<button type="button" onclick="openSubjectModal('${it.name}')" class="px-2 py-0.5 rounded bg-white border border-amber-200 text-amber-900 font-semibold hover:bg-amber-100">${it.name}</button>`).join('')}
               ${notOffered.length > 10 ? `<span class="text-amber-700 font-bold">외 ${notOffered.length - 10}개</span>` : ''}
             </div>
@@ -1516,8 +1735,20 @@
         const totalU = filteredUnivs.length;
 
         const takenSet = new Set(val.taken.map(t => t.name));
-        const hasLang = val.taken.some(t => getSubjectInfo(t.name).group === '제2외국어/한문');
-        const isTaken = (n) => takenSet.has(n) || (n === '제2외국어' && hasLang);
+        const getFulfillNote = (n) => {
+          if (['제2외국어', '제2외국어 회화', '제2외국어 문화', '제2외국어/한문'].includes(n)) {
+            const ms = getCategoryTakenMatches(n, val.taken);
+            if (ms.length) return ms.map(t => `${t.name}(${t.sem}${t.isFixed ? '·지정' : ''})`).join(', ');
+          }
+          return '';
+        };
+        const isTaken = (n) => {
+          if (takenSet.has(n)) return true;
+          if (['제2외국어', '제2외국어 회화', '제2외국어 문화', '제2외국어/한문'].includes(n)) {
+            return getCategoryTakenMatches(n, val.taken).length > 0;
+          }
+          return false;
+        };
 
         if (totalU === 0) {
           overlapEl.innerHTML = `<div class="text-slate-500">선택한 권역(${state.regionFilter})에 등록된 대학 안내가 없습니다. '전체'를 선택해 보세요.</div>`;
@@ -1549,7 +1780,7 @@
         overlapEl.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div class="font-black text-indigo-900">
-              📊 [${state.activeUnivMajor}] ${state.regionFilter} ${totalU}개 대학 중 겹치는 권장과목
+              [${state.activeUnivMajor}] ${state.regionFilter} ${totalU}개 대학 중 겹치는 권장과목
             </div>
             <span class="text-[11px] text-slate-500">초록색 = 내가 이미 선택함 · 클릭 시 과목 상세</span>
           </div>
@@ -1563,9 +1794,9 @@
                 ? 'bg-white text-indigo-900 border-indigo-300 shadow-sm'
                 : 'bg-white/80 text-slate-700 border-slate-200';
               return `
-                <button type="button" onclick="openSubjectModal('${item.name}')" title="${item.univs.join(', ')}"
+                <button type="button" onclick="openSubjectModal('${item.name}')" title="${item.univs.join(', ')}${getFulfillNote(item.name) ? ' · 충족: ' + getFulfillNote(item.name) : ''}"
                         class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-bold transition hover:border-indigo-500 ${cls}">
-                  ${picked ? '✔ ' : ''}${item.name}
+                  ${picked ? '✓ ' : ''}${item.name}${getFulfillNote(item.name) ? ` <span class="text-[10px] opacity-90 font-normal">(${getCategoryTakenMatches(item.name, val.taken)[0].name})</span>` : ''}
                   <span class="text-[10px] px-1.5 py-0.5 rounded-full font-extrabold ${picked ? 'bg-white/25 text-white' : isHigh ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}">
                     ${item.totalCnt}/${totalU}개대
                   </span>
@@ -1608,13 +1839,13 @@
               </div>
               <div class="text-xs text-slate-700 mb-2 leading-relaxed">${selUniv.ruleText}</div>
               <div class="flex flex-wrap gap-1.5">
-                ${cores.map(c => `<button type="button" onclick="openSubjectModal('${c}')" class="px-2 py-0.5 rounded text-[11px] font-bold border ${isTaken(c) ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-rose-50 text-rose-700 border-rose-200'}">${isTaken(c) ? '✔ ' : '핵심: '}${c}</button>`).join('')}
-                ${(selUniv.rec || []).map(c => `<button type="button" onclick="openSubjectModal('${c}')" class="px-2 py-0.5 rounded text-[11px] font-semibold border ${isTaken(c) ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-slate-50 text-slate-600 border-slate-200'}">${isTaken(c) ? '✔ ' : '권장: '}${c}</button>`).join('')}
+                ${cores.map(c => `<button type="button" onclick="openSubjectModal('${c}')" class="px-2 py-0.5 rounded text-[11px] font-bold border ${isTaken(c) ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-rose-50 text-rose-700 border-rose-200'}">${isTaken(c) ? '✓ ' : '핵심: '}${c}</button>`).join('')}
+                ${(selUniv.rec || []).map(c => `<button type="button" onclick="openSubjectModal('${c}')" class="px-2 py-0.5 rounded text-[11px] font-semibold border ${isTaken(c) ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-slate-50 text-slate-600 border-slate-200'}">${isTaken(c) ? '✓ ' : '권장: '}${c}</button>`).join('')}
               </div>
             </div>
           `;
         } else {
-          detailEl.innerHTML = `<div class="text-[11px] text-slate-400 pl-1">👆 위 대학 버튼을 누르면 해당 대학의 공식 모집단위별 세부 기준이 펼쳐집니다.</div>`;
+          detailEl.innerHTML = `<div class="text-[11px] text-slate-400 pl-1">위 대학 버튼을 누르면 해당 대학의 공식 모집단위별 세부 기준이 펼쳐집니다.</div>`;
         }
       }
 
@@ -1631,7 +1862,7 @@
           return `
             <button type="button" onclick="setActiveSemTab('${sem}')" class="sem-tab ${active ? 'active' : ''} ${done ? 'done' : ''}">
               <span>${SEM_LABELS[sem]}</span>
-              <span class="text-[11px] px-1.5 py-0.5 rounded-full ${active ? 'bg-white/20 text-white' : done ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-100 text-slate-600'}">${curTotal}/${reqTotal}${done ? ' ✔' : ''}</span>
+              <span class="text-[11px] px-1.5 py-0.5 rounded-full ${active ? 'bg-white/20 text-white' : done ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-100 text-slate-600'}">${curTotal}/${reqTotal}${done ? ' ✓' : ''}</span>
             </button>
           `;
         });
@@ -1644,7 +1875,7 @@
       window.toggleFixedPanel = function () {
         state.fixedExpanded = !state.fixedExpanded;
         document.getElementById('fixedCoursesBody').classList.toggle('hidden', !state.fixedExpanded);
-        document.getElementById('fixedToggleIcon').innerText = state.fixedExpanded ? '▲' : '▼';
+        document.getElementById('fixedToggleIcon').innerText = state.fixedExpanded ? '접기' : '펼치기';
       };
 
       function renderFixedCourses() {
@@ -1655,7 +1886,7 @@
           const semSum = list.reduce((a, b) => a + (Number(b.credits) || 0), 0);
           total += semSum;
           return `
-            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="p-3 rounded-2xl soft-strip">
               <div class="flex justify-between font-extrabold text-slate-700 mb-1 pb-1 border-b border-slate-200">
                 <span>${SEM_LABELS[sem]}</span><span class="text-indigo-600">${semSum}학점</span>
               </div>
@@ -1700,43 +1931,43 @@
           if (matchCnt > 0) {
             if (mCnt >= 2 && matchCnt === mCnt) {
               recCls = 'rec-all';
-              recBadge = `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-indigo-600 text-white">🔥 공통</span>`;
+              recBadge = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#4f46e5] text-white">공통 권장</span>`;
             } else if (matchCnt >= 2) {
               recCls = 'rec-multi';
-              recBadge = `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-600 text-white">⭐ ${matchCnt}학과</span>`;
+              recBadge = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#0d9488] text-white">${matchCnt}학과 겹침</span>`;
             } else {
               recCls = 'rec-one';
-              recBadge = `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">📌 ${matchedMajors[0]}</span>`;
+              recBadge = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/12 text-sky-700">${matchedMajors[0]}</span>`;
             }
           }
           const dimCls = highlightOnly && matchCnt === 0 && !isSelected ? 'dimmed' : '';
           const ev = evalBadgeInfo(info.eval);
-          const grpCls = GROUP_COLORS[info.group] || 'bg-slate-100 text-slate-700 border-slate-200';
+          const grpCls = GROUP_COLORS[info.group] || 'bg-slate-500/10 text-slate-600';
 
           return `
             <div onclick="toggleCoursePick('${g.id}', '${norm.replace(/'/g, "\\'")}')"
                  class="course-card ${recCls} ${isSelected ? 'selected' : ''} ${dupElsewhere ? 'dup-disabled' : ''} ${dimCls}">
-              <div class="flex items-center justify-between gap-1 mb-1">
-                <div class="flex items-center gap-1 flex-wrap">
-                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${grpCls}">${info.group}</span>
-                  ${recBadge}
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-4 h-4 rounded-full grid place-items-center shrink-0 transition ${isSelected ? 'bg-[#0071e3] text-white' : 'border border-slate-300 bg-white'}">
+                    ${isSelected ? ICON_CHK : ''}
+                  </span>
+                  <span class="font-bold text-[13.5px] text-[#1d1d1f] leading-snug truncate">${norm}</span>
                 </div>
-                <button type="button" onclick="event.stopPropagation(); openSubjectModal('${norm.replace(/'/g, "\\'")}')"
-                        class="w-5 h-5 rounded-full bg-slate-100 hover:bg-indigo-100 text-slate-500 hover:text-indigo-700 text-[11px] font-black grid place-items-center shrink-0" title="과목 백과">i</button>
-              </div>
-              <div class="flex items-center justify-between gap-2 my-1">
-                <div class="font-extrabold text-sm text-slate-900 leading-tight flex items-center gap-1">
-                  ${isSelected ? '<span class="text-emerald-600">✔</span>' : ''}
-                  <span>${norm}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-[11px] font-semibold text-[#6e6e73]">${c.credits}학점</span>
+                  <button type="button" onclick="event.stopPropagation(); openSubjectModal('${norm.replace(/'/g, "\\'")}')"
+                          class="w-5 h-5 rounded-full bg-black/[0.05] hover:bg-[#0071e3]/15 text-[#6e6e73] hover:text-[#0071e3] text-[11px] font-bold grid place-items-center transition" title="과목 상세">i</button>
                 </div>
-                <span class="text-xs font-mono font-bold text-slate-500 shrink-0">${c.credits}학점</span>
               </div>
-              <div class="flex items-center gap-1 flex-wrap">
-                <span class="text-[10px] font-semibold text-slate-500">${info.type}</span>
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${ev.cls}" title="${ev.full}">${ev.text}</span>
-                ${info.suneung ? '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">수능</span>' : ''}
-                ${c.note ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700">${c.note}</span>` : ''}
-                ${dupElsewhere ? '<span class="text-[10px] font-bold text-rose-600">중복</span>' : ''}
+              <div class="flex items-center gap-1 flex-wrap pl-6">
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${grpCls}">${info.group}</span>
+                <span class="text-[10px] font-medium text-[#6e6e73] px-1">${info.type}</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${ev.cls}" title="${ev.full}">${ev.text}</span>
+                ${recBadge}
+                ${info.suneung ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-amber-500/14 text-amber-800">수능</span>' : ''}
+                ${c.note ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-purple-500/10 text-purple-700">${c.note}</span>` : ''}
+                ${dupElsewhere ? '<span class="text-[10px] font-semibold text-rose-600 ml-0.5">타 학기 선택됨</span>' : ''}
               </div>
             </div>
           `;
@@ -1751,14 +1982,14 @@
 
           return `
             <div class="card-surface overflow-hidden">
-              <div class="px-4 py-3 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <span class="font-black text-sm sm:text-base">📅 ${SEM_LABELS[sem]}</span>
-                  <span class="text-[11px] text-emerald-300 font-bold">교과 ${semFixedCred + semPickedCred}학점 <span class="text-slate-300 font-normal">(지정${semFixedCred}+선택${semPickedCred})</span></span>
+              <div class="px-5 sm:px-6 py-4 bg-white/60 hairline-b flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-baseline gap-2.5">
+                  <span class="font-bold text-base sm:text-[17px] tracking-tight text-[#1d1d1f]">${SEM_LABELS[sem]}</span>
+                  <span class="text-xs font-semibold text-[#0071e3]">교과 ${semFixedCred + semPickedCred}학점 <span class="text-[#6e6e73] font-normal">(지정 ${semFixedCred} + 선택 ${semPickedCred})</span></span>
                 </div>
                 ${state.activeSemTab !== 'all' && nextSem ? `
-                  <button onclick="setActiveSemTab('${nextSem}')" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white transition">
-                    다음 학기 (${SEM_LABELS[nextSem]}) →
+                  <button onclick="setActiveSemTab('${nextSem}')" class="text-xs font-semibold px-3 py-1.5 rounded-full btn-apple-tint">
+                    ${SEM_LABELS[nextSem]}로 이동 →
                   </button>
                 ` : ''}
               </div>
@@ -1784,21 +2015,23 @@
                         <div class="flex items-center gap-2">
                           <h3 class="text-sm font-black text-slate-800 m-0">${g.title}</h3>
                           <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${statusCls}">
-                            ${gPicks.length} / 택 ${g.pick} ${isOk ? '✔' : ''}
+                            ${gPicks.length} / 택 ${g.pick} ${isOk ? '✓' : ''}
                           </span>
                         </div>
                         <span class="text-[11px] text-slate-400">영역 구분 없이 자유 선택 · 보기 편하도록 영역별 정렬</span>
                       </div>
 
                       ${useSubSections ? `
-                        <div class="space-y-3">
-                          ${presentAreas.map(sec => `
-                            <div class="p-2.5 rounded-xl bg-slate-50/75 border border-slate-200/80">
-                              <div class="flex items-center justify-between mb-2">
-                                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md border ${sec.badge}">${sec.label}</span>
-                                <span class="text-[11px] font-semibold text-slate-400">${buckets[sec.key].length}과목</span>
+                        <div class="space-y-5">
+                          ${presentAreas.map((sec, sIdx) => `
+                            <div class="${sIdx > 0 ? 'pt-4 hairline-t' : ''}">
+                              <div class="flex items-center justify-between mb-2.5">
+                                <span class="inline-flex items-center gap-2 text-xs font-semibold text-[#424245]">
+                                  <span class="w-2 h-2 rounded-full ${sec.dot}"></span>${sec.label}
+                                </span>
+                                <span class="text-[11px] font-medium text-[#86868b]">${buckets[sec.key].length}과목</span>
                               </div>
-                              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+                              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
                                 ${buckets[sec.key].map(c => renderCourseCard(g, gPicks, c)).join('')}
                               </div>
                             </div>
@@ -1857,9 +2090,9 @@
         renderStudentAll();
         const remain = Math.max(0, res.requiredTotal - res.pickedTotal);
         if (remain > 0) {
-          showToast(`⚡ 희망학과 권장과목 ${res.pickedTotal}개만 담았습니다! 남은 ${remain}개 빈칸은 관심 과목으로 직접 채워 보세요.`);
+          showToast(`희망학과 권장과목 ${res.pickedTotal}개만 담았습니다! 남은 ${remain}개 빈칸은 관심 과목으로 직접 채워 보세요.`);
         } else {
-          showToast(`⚡ 희망학과 권장과목으로 전 학기 ${res.pickedTotal}개 선택을 완료했습니다!`);
+          showToast(`희망학과 권장과목으로 전 학기 ${res.pickedTotal}개 선택을 완료했습니다!`);
         }
       };
 
@@ -1876,17 +2109,17 @@
         const badge = document.getElementById('overallStatusBadge');
         if (val.isValid) {
           badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
-          badge.innerText = '✅ 요건 통과';
+          badge.innerText = '요건 통과';
         } else {
           badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
-          badge.innerText = `⚠️ 보완 ${val.errors.length}건`;
+          badge.innerText = `보완 ${val.errors.length}건`;
         }
         document.getElementById('ruleSummaryCount').innerText = `오류 ${val.errors.length} · 참고 ${val.warnings.length}`;
 
         let html = '';
-        val.errors.forEach(e => { html += `<div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-bold">❌ ${e}</div>`; });
-        val.warnings.forEach(w => { html += `<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-semibold">⚠️ ${w}</div>`; });
-        val.passes.forEach(p => { html += `<div class="p-1.5 px-2 rounded-lg bg-emerald-50/70 border border-emerald-200/80 text-emerald-800 font-medium">✔ ${p}</div>`; });
+        val.errors.forEach(e => { html += `<div class="px-3 py-2 rounded-xl bg-rose-500/10 text-rose-800 font-semibold flex items-start gap-2"><span class="text-rose-600 mt-0.5 shrink-0">${ICON_ALERT}</span><span>${e}</span></div>`; });
+        val.warnings.forEach(w => { html += `<div class="px-3 py-2 rounded-xl bg-amber-500/10 text-amber-900 font-medium flex items-start gap-2"><span class="text-amber-600 mt-0.5 shrink-0">${ICON_WARN}</span><span>${w}</span></div>`; });
+        val.passes.forEach(p => { html += `<div class="px-3 py-1.5 rounded-xl bg-emerald-500/8 text-emerald-800 font-medium flex items-center gap-2"><span class="text-emerald-600 shrink-0">${ICON_CHK}</span><span>${p}</span></div>`; });
         document.getElementById('validationList').innerHTML = html;
 
         const reqs = [
@@ -1915,7 +2148,15 @@
         const norm = normalizeSubjectName(subjName);
         const info = getSubjectInfo(norm);
         const ev = evalBadgeInfo(info.eval);
-        const offered = getSchoolOfferedMap()[norm];
+        const offeredMap = getSchoolOfferedMap();
+        const isCatItem = ['제2외국어', '제2외국어 회화', '제2외국어 문화', '제2외국어/한문'].includes(norm);
+        const catOfferedNames = isCatItem ? getCategoryOfferedMatches(norm, offeredMap) : [];
+        const offered = offeredMap[norm] || (catOfferedNames.length ? {
+          isCategory: true,
+          isFixed: catOfferedNames.some(n => offeredMap[n] && offeredMap[n].isFixed),
+          detailText: catOfferedNames.map(n => `${n}(${offeredMap[n].sems.join(',')}${offeredMap[n].isFixed ? '·지정' : ''})`).join(', '),
+          sems: [...new Set(catOfferedNames.flatMap(n => offeredMap[n].sems))]
+        } : null);
         const recMajors = DATA.MAJOR_DB.filter(m => majorRecommendsSubject(m, norm)).map(m => m.name);
         const myRecMatches = state.selectedMajors.filter(mn => majorRecommendsSubject(MAJOR_BY_NAME[mn], norm));
 
@@ -1927,31 +2168,31 @@
               <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${ev.cls}">${ev.text}</span>
               ${info.suneung ? '<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-800">2028 수능 출제</span>' : ''}
             </div>
-            <h3 class="text-xl font-black text-slate-900 m-0">📘 ${info.name}</h3>
+            <h3 class="text-xl font-black text-slate-900 m-0">${info.name}</h3>
           </div>
         `;
         document.getElementById('infoModalBody').innerHTML = `
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 leading-relaxed text-slate-800 text-xs sm:text-sm">
             ${info.desc}
             <div class="mt-2 pt-2 border-t border-slate-200 text-xs font-bold text-slate-700">
-              📊 성적 산출 방식 (2022 개정): <span class="text-indigo-700">${ev.full}</span>
+              성적 산출 방식 (2022 개정): <span class="text-indigo-700">${ev.full}</span>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div class="p-3 rounded-xl border border-slate-200">
-              <div class="font-extrabold text-slate-500 mb-1">🏫 우리 학교(${state.school.schoolName}) 개설</div>
+              <div class="font-extrabold text-slate-500 mb-1">우리 학교(${state.school.schoolName}) 개설</div>
               <div class="font-black text-sm ${offered ? 'text-emerald-700' : 'text-amber-700'}">
-                ${offered ? `개설됨 (${offered.isFixed ? '학교지정 · ' : ''}${offered.sems.join(', ')})` : '미개설 (공동교육과정·온라인학교 추천)'}
+                ${offered ? (offered.isCategory ? `개설됨 — ${offered.detailText}` : `개설됨 (${offered.isFixed ? '학교지정 · ' : ''}${offered.sems.join(', ')})`) : '미개설 (공동교육과정·온라인학교 추천)'}
               </div>
             </div>
             <div class="p-3 rounded-xl border border-slate-200">
-              <div class="font-extrabold text-slate-500 mb-1">🔗 권장 선수 과목 (학습 위계)</div>
+              <div class="font-extrabold text-slate-500 mb-1">권장 선수 과목 (학습 위계)</div>
               <div class="font-bold text-sm text-slate-800">${(info.prereq || []).length ? info.prereq.join(', ') : '별도 선수 과목 없음'}</div>
             </div>
           </div>
-          ${myRecMatches.length ? `<div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs"><strong class="text-indigo-800">🎯 내 희망학과 중 추천:</strong> <span class="font-bold text-indigo-900">${myRecMatches.join(', ')}</span></div>` : ''}
+          ${myRecMatches.length ? `<div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs"><strong class="text-indigo-800">내 희망학과 중 추천:</strong> <span class="font-bold text-indigo-900">${myRecMatches.join(', ')}</span></div>` : ''}
           <div>
-            <div class="text-xs font-extrabold text-slate-700 mb-1.5">🎓 이 과목을 권장하는 주요 학과 (총 ${recMajors.length}개)</div>
+            <div class="text-xs font-extrabold text-slate-700 mb-1.5">이 과목을 권장하는 주요 학과 (총 ${recMajors.length}개)</div>
             <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
               ${recMajors.length ? recMajors.map(m => `<button type="button" onclick="openMajorModal('${m}')" class="px-2 py-0.5 rounded bg-white border border-slate-200 hover:border-indigo-400 text-xs font-semibold text-slate-700">${m}</button>`).join('') : '<span class="text-xs text-slate-400">기초 필수 또는 학교 특화 과목입니다.</span>'}
             </div>
@@ -1963,14 +2204,14 @@
       window.openMajorModal = function (majorName) {
         const mObj = MAJOR_BY_NAME[majorName];
         if (!mObj) return;
-        const fMeta = DATA.FIELD_META[mObj.field] || { icon: '🎓', desc: '', careers: [] };
+        const fMeta = DATA.FIELD_META[mObj.field] || { icon: '', desc: '', careers: [] };
         const offered = getSchoolOfferedMap();
         const ug = DATA.UNIV_2028_GROUPS[mObj.univGroup];
 
         document.getElementById('infoModalHeader').innerHTML = `
           <div>
-            <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">${fMeta.icon} ${mObj.field} 계열</span>
-            <h3 class="text-xl font-black text-slate-900 mt-1 mb-0">🎓 ${mObj.name} 학과 안내 & 2028 권장과목</h3>
+            <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">${mObj.field} 계열</span>
+            <h3 class="text-xl font-black text-slate-900 mt-1 mb-0">${mObj.name} 학과 안내 & 2028 권장과목</h3>
           </div>
         `;
         document.getElementById('infoModalBody').innerHTML = `
@@ -1980,7 +2221,7 @@
           </div>
           ${ug ? `
             <div>
-              <h4 class="text-xs font-black text-slate-900 mb-2">🏛️ 2028학년도 권역별 주요 대학 공식 권장과목 (${ug.label})</h4>
+              <h4 class="text-xs font-black text-slate-900 mb-2">2028학년도 권역별 주요 대학 공식 권장과목 (${ug.label})</h4>
               <div class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
                 ${ug.universities.map(u => `
                   <div class="p-2.5 rounded-xl border border-slate-200 bg-white text-xs">
@@ -1996,11 +2237,11 @@
             </div>
           ` : ''}
           <div>
-            <h4 class="text-xs font-black text-slate-900 mb-2">📚 ${mObj.name} 추천과목 (${mObj.recs.length}개 · 초록=우리학교 개설)</h4>
+            <h4 class="text-xs font-black text-slate-900 mb-2">${mObj.name} 추천과목 (${mObj.recs.length}개 · 초록=우리학교 개설)</h4>
             <div class="flex flex-wrap gap-1.5">
               ${mObj.recs.map(r => {
-                const isOff = Boolean(offered[r]);
-                return `<button type="button" onclick="openSubjectModal('${r}')" class="px-2 py-0.5 rounded-lg border text-xs font-bold ${isOff ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-500'}">${isOff ? '✔ ' : ''}${r}</button>`;
+                const isOff = Boolean(offered[r]) || (['제2외국어', '제2외국어 회화', '제2외국어 문화', '제2외국어/한문'].includes(r) && getCategoryOfferedMatches(r, offered).length > 0);
+                return `<button type="button" onclick="openSubjectModal('${r}')" class="px-2 py-0.5 rounded-lg border text-xs font-bold ${isOff ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-500'}">${isOff ? '✓ ' : ''}${r}</button>`;
               }).join('')}
             </div>
           </div>
@@ -2014,7 +2255,7 @@
 
       window.openSubmitModal = function () {
         document.getElementById('infoModalHeader').innerHTML = `
-          <div><span class="text-xs font-extrabold text-emerald-700">제출 방법 선택</span><h3 class="text-lg font-black text-slate-900 mt-0.5 mb-0">📤 선생님께 선택과목 결과 제출하기</h3></div>
+          <div><span class="text-xs font-extrabold text-emerald-700">제출 방법 선택</span><h3 class="text-lg font-black text-slate-900 mt-0.5 mb-0">선생님께 선택과목 결과 제출하기</h3></div>
         `;
         document.getElementById('infoModalBody').innerHTML = `
           <p class="text-xs text-slate-600 m-0">
@@ -2023,20 +2264,20 @@
           <div class="space-y-2.5">
             ${state.school.gasUrl ? `
               <button onclick="sendToAppsScript(); closeInfoModal();" class="w-full p-3.5 rounded-xl border-2 border-teal-400 bg-teal-50 hover:bg-teal-100 text-left transition">
-                <div class="font-black text-teal-900 text-sm">☁️ 우리 학교 구글 시트로 즉시 제출 (연동됨)</div>
+                <div class="font-black text-teal-900 text-sm">우리 학교 구글 시트로 즉시 제출 (연동됨)</div>
                 <div class="text-xs text-teal-800 mt-0.5">클릭 한 번으로 선생님 스프레드시트에 자동 기록됩니다.</div>
               </button>
             ` : ''}
             <button onclick="copySubmissionCode(); closeInfoModal();" class="w-full p-3.5 rounded-xl border-2 border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-left transition">
-              <div class="font-black text-emerald-900 text-sm">1. 📋 제출 코드 복사 (가장 간편 · 추천)</div>
+              <div class="font-black text-emerald-900 text-sm">1. 제출 코드 복사 (가장 간편 · 추천)</div>
               <div class="text-xs text-emerald-800/80 mt-0.5">짧은 제출 코드(<code>CM1:...</code>)를 복사해 선생님이 안내한 설문·클래스룸에 붙여넣으세요.</div>
             </button>
             <button onclick="downloadSubmissionJSON(); closeInfoModal();" class="w-full p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left transition">
-              <div class="font-black text-slate-800 text-sm">2. 💾 교사 집계용 데이터 파일(.json) 저장</div>
+              <div class="font-black text-slate-800 text-sm">2. 교사 집계용 데이터 파일(.json) 저장</div>
               <div class="text-xs text-slate-500 mt-0.5">선생님이 [수요조사 집계] 화면에 올려 일괄 통계를 내는 컴퓨터용 데이터 파일입니다.</div>
             </button>
             <button onclick="pushCurrentToAggregate(); closeInfoModal();" class="w-full p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/50 hover:bg-indigo-100 text-left transition">
-              <div class="font-black text-indigo-900 text-sm">3. ⚡ 이 화면의 [수요조사 집계] 탭에 바로 반영 (체험·시연용)</div>
+              <div class="font-black text-indigo-900 text-sm">3. 이 화면의 [수요조사 집계] 탭에 바로 반영 (체험·시연용)</div>
               <div class="text-xs text-indigo-700 mt-0.5">현재 선택한 결과를 바로 집계 대시보드에 추가해 확인합니다.</div>
             </button>
           </div>
@@ -2044,8 +2285,22 @@
         document.getElementById('infoModal').classList.add('open');
       };
 
-      const GAS_SCRIPT_TEMPLATE = `function doPost(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+      const GAS_SCRIPT_TEMPLATE = `// 1단계: 붙여넣고 저장한 뒤 상단에서 setupSheet 가 선택된 상태로 [▶ 실행]을 눌러 권한을 승인하세요.
+function setupSheet() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['제출일시', '학교명', '학번', '성명', '희망학과', '상담메모', 'RAW_JSON']);
+  }
+  Logger.log('초기화 및 권한 승인 완료! 이제 [배포 -> 새 배포 -> 웹 앱 -> 모든 사용자]로 배포하세요.');
+}
+
+// 학생이 웹앱에서 [구글 시트로 즉시 제출] 클릭 시 자동 실행
+function doPost(e) {
+  if (!e || !e.postData || !e.postData.contents) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, msg: '직접 실행하지 말고 setupSheet를 실행하세요.' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(['제출일시', '학교명', '학번', '성명', '희망학과', '상담메모', 'RAW_JSON']);
   }
@@ -2062,31 +2317,44 @@
   return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
 }
 
+// 교사가 [수요조사 집계 -> 구글 시트에서 자동 불러오기] 클릭 시 자동 실행 (JSON + JSONP 모두 지원)
 function doGet(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
   var rows = sheet.getDataRange().getValues();
   var list = [];
-  for (var i = 1; i < rows.length; i++) {
-    try {
-      if (rows[i][6]) list.push(JSON.parse(rows[i][6]));
-    } catch (err) {}
+  for (var i = 0; i < rows.length; i++) {
+    for (var c = rows[i].length - 1; c >= 0; c--) {
+      var cell = String(rows[i][c] || '').trim();
+      if (cell.indexOf('{') === 0 && cell.indexOf('"picks"') > -1) {
+        try { list.push(JSON.parse(cell)); break; } catch (err) {}
+      }
+    }
   }
-  return ContentService.createTextOutput(JSON.stringify({ items: list })).setMimeType(ContentService.MimeType.JSON);
+  var payload = JSON.stringify({ ok: true, count: list.length, items: list });
+  var cb = e && e.parameter && e.parameter.callback;
+  if (cb) {
+    return ContentService.createTextOutput(cb + '(' + payload + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(payload).setMimeType(ContentService.MimeType.JSON);
 }`;
 
       window.openGasGuideModal = function () {
         document.getElementById('infoModalHeader').innerHTML = `
-          <div><span class="text-xs font-extrabold text-teal-700">무서버 클라우드 자동 수합</span><h3 class="text-lg font-black text-slate-900 mt-0.5 mb-0">☁️ 구글 시트 양방향 연동 가이드 (3단계)</h3></div>
+          <div><span class="text-xs font-extrabold text-teal-700">무서버 클라우드 자동 수합</span><h3 class="text-lg font-black text-slate-900 mt-0.5 mb-0">구글 시트 양방향 연동 가이드 (3단계)</h3></div>
         `;
         document.getElementById('infoModalBody').innerHTML = `
+          <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-900 leading-relaxed">
+            <strong>시트 주소를 따로 넣지 않아도 되는 이유:</strong> 스프레드시트 안에서 만든 Apps Script는 자기 자신이 속한 시트를 자동으로 읽고 씁니다. 따라서 아래에서 발급되는 <strong>웹 앱 URL 1개</strong>만 입력하면 제출과 불러오기가 모두 연결됩니다.
+          </div>
           <ol class="text-xs text-slate-700 space-y-1.5 pl-4 m-0 leading-relaxed">
             <li><strong>1단계:</strong> 새 구글 스프레드시트를 열고 상단 메뉴 <strong>[확장 프로그램] → [Apps Script]</strong>를 클릭합니다.</li>
-            <li><strong>2단계:</strong> 기존 코드를 지우고 아래 코드를 붙여넣은 뒤, 우측 상단 <strong>[배포] → [새 배포] → 유형: 웹 앱 → 액세스 권한: 모든 사용자</strong>로 배포합니다.</li>
-            <li><strong>3단계:</strong> 발급된 <code>https://script.google.com/macros/s/.../exec</code> 주소를 빌더의 고급 설정 칸에 넣고 학교 링크를 발급하면, <strong>학생 자동 제출 + 교사 자동 불러오기</strong>가 모두 연결됩니다!</li>
+            <li><strong>2단계 (권한 승인 · 필수):</strong> 기존 코드를 지우고 아래 코드를 붙여넣어 저장(<code>Ctrl+S</code>)한 뒤, 상단 함수 선택이 <strong><code>setupSheet</code></strong>인지 확인하고 <strong>[▶ 실행]</strong>을 눌러 구글 계정 권한을 승인합니다. <span class="text-slate-500">(오류 없이 첫 줄 헤더가 자동 생성됩니다)</span></li>
+            <li><strong>3단계 (웹 앱 배포):</strong> 우측 상단 <strong>[배포] → [새 배포] → 유형: 웹 앱 → 액세스 권한: 모든 사용자</strong>로 배포하고, 발급된 <code>https://script.google.com/macros/s/.../exec</code> 주소를 복사해 빌더 또는 집계 탭에 붙여넣으세요. <span class="text-rose-600 font-bold">(코드를 수정했다면 반드시 [배포 관리 → 새 버전]으로 다시 배포해야 반영됩니다!)</span></li>
           </ol>
           <pre id="gasCodePre" class="p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px] overflow-x-auto leading-relaxed">${GAS_SCRIPT_TEMPLATE.replace(/</g, '&lt;')}</pre>
           <div class="flex justify-end gap-2">
-            <button onclick="copyGasScriptCode()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">📋 Apps Script 코드 복사</button>
+            <button onclick="copyGasScriptCode()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">Apps Script 코드 복사</button>
             <button onclick="closeInfoModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">닫기</button>
           </div>
         `;
@@ -2138,7 +2406,7 @@ function doGet(e) {
               <th style="width:120px;">희망 진로 학과</th>
               <td><strong>${state.selectedMajors.map((m,i)=>`${i+1}지망: ${m}`).join('  |  ') || '미선택'}</strong></td>
               <th style="width:120px;">졸업요건 점검</th>
-              <td style="font-weight:700;">${val.isValid ? '✅ 충족' : `⚠️ 보완 필요 (${val.errors.length}건)`} · 총 ${val.totalCredits}/${state.school.targetTotalCredits}학점</td>
+              <td style="font-weight:700;">${val.isValid ? '충족' : `보완 필요 (${val.errors.length}건)`} · 총 ${val.totalCredits}/${state.school.targetTotalCredits}학점</td>
             </tr>
             <tr><th>미개설 권장과목<br/>(공동교육과정 고려)</th><td colspan="3">${missingRecs}</td></tr>
           </table>
@@ -2171,6 +2439,13 @@ function doGet(e) {
       };
 
       function buildCurrentSubmissionObject() {
+        const picksBySem = {};
+        (state.school.groups || []).forEach(g => {
+          const arr = state.picks[g.id] || [];
+          if (!arr.length) return;
+          if (!picksBySem[g.sem]) picksBySem[g.sem] = [];
+          arr.forEach(n => { if (!picksBySem[g.sem].includes(n)) picksBySem[g.sem].push(n); });
+        });
         return {
           id: `stu_${Date.now()}`,
           schoolName: state.school.schoolName,
@@ -2178,6 +2453,7 @@ function doGet(e) {
           name: document.getElementById('stuNameInput').value.trim() || '체험학생',
           majors: [...state.selectedMajors],
           picks: JSON.parse(JSON.stringify(state.picks)),
+          picksBySem,
           memo: document.getElementById('studentMemoInput').value.trim(),
           submittedAt: new Date().toISOString().slice(0, 10)
         };
@@ -2213,9 +2489,9 @@ function doGet(e) {
         if (!state.school.gasUrl) return;
         fetch(state.school.gasUrl, {
           method: 'POST', mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(buildCurrentSubmissionObject())
-        }).then(() => showToast('☁️ 우리 학교 구글 시트로 선택 결과가 전송되었습니다!'))
+        }).then(() => showToast('우리 학교 구글 시트로 선택 결과가 전송되었습니다!'))
           .catch(() => showToast('전송 중 오류가 발생했습니다.', true));
       };
 
@@ -2246,6 +2522,7 @@ function doGet(e) {
         state.school.creativeCredits = Number(document.getElementById('bldCreative').value) || 18;
         state.school.targetTotalCredits = Number(document.getElementById('bldTargetTotal').value) || 192;
         state.school.gasUrl = document.getElementById('bldGasUrl').value.trim();
+        if (state.school.gasUrl) localStorage.setItem('creditmap_gas_url', state.school.gasUrl);
         state.school.rules.maxBasicCredits = Number(document.getElementById('bldMaxBasicCred').value) || 81;
         state.school.rules.maxBasicElectiveCount = Number(document.getElementById('bldMaxBasicCnt').value) || 11;
         state.school.rules.minLifeCredits = Number(document.getElementById('bldMinLifeCred').value) || 16;
@@ -2257,7 +2534,7 @@ function doGet(e) {
       window.toggleFixedEditor = function () {
         state.fixedEditorExpanded = !state.fixedEditorExpanded;
         document.getElementById('builderFixedEditorWrap').classList.toggle('hidden', !state.fixedEditorExpanded);
-        document.getElementById('fixedEditorToggleBtn').innerText = state.fixedEditorExpanded ? '✏️ 학교지정 과목 편집 접기 ▲' : '✏️ 학교지정 과목 편집 펼치기 ▼';
+        document.getElementById('fixedEditorToggleBtn').innerText = state.fixedEditorExpanded ? '학교지정 과목 편집 접기' : '학교지정 과목 편집 펼치기';
       };
 
       function renderBuilderAuditAndFixed() {
@@ -2304,9 +2581,9 @@ function doGet(e) {
           const fList = sc.fixed[sem] || [];
           const fc = fList.reduce((a, b) => a + (Number(b.credits) || 0), 0);
           return `
-            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 text-xs">
+            <div class="p-3.5 rounded-2xl soft-strip text-xs">
               <div class="flex items-center justify-between mb-2">
-                <span class="font-black text-slate-800">📌 ${SEM_LABELS[sem]} 학교지정 (${fc}학점)</span>
+                <span class="font-black text-slate-800">${SEM_LABELS[sem]} 학교지정 (${fc}학점)</span>
                 <button onclick="openAddFixedCourseModal('${sem}')" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">+ 추가</button>
               </div>
               <div class="flex flex-wrap gap-1.5">
@@ -2314,7 +2591,7 @@ function doGet(e) {
                   <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-slate-200 font-semibold text-slate-800">
                     ${c.name}
                     <input type="number" min="1" max="8" value="${c.credits}" onchange="updateFixedCourseCredits('${sem}', ${idx}, Number(this.value))" class="w-8 text-center font-mono text-[11px] bg-slate-50 border border-slate-200 rounded" />
-                    <button onclick="removeFixedCourse('${sem}', ${idx})" class="text-slate-400 hover:text-rose-600 font-bold">✕</button>
+                    <button onclick="removeFixedCourse('${sem}', ${idx})" class="text-slate-400 hover:text-rose-600 font-bold">×</button>
                   </span>
                 `).join('') || '<span class="text-slate-400">없음</span>'}
               </div>
@@ -2329,7 +2606,7 @@ function doGet(e) {
         document.getElementById('infoModalHeader').innerHTML = `<div><span class="text-xs font-extrabold text-emerald-700">${SEM_LABELS[sem]} 학교지정 과목</span><h3 class="text-lg font-black text-slate-900 mt-0.5 mb-0">학교지정 과목 추가</h3></div>`;
         document.getElementById('infoModalBody').innerHTML = `
           <div class="flex gap-2 mb-3 text-xs">
-            <input type="text" id="fixedPoolSearch" oninput="filterFixedPool('${sem}')" placeholder="🔍 과목명 검색 (예: 공통국어1, 문학, 음악)" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 font-bold" />
+            <input type="text" id="fixedPoolSearch" oninput="filterFixedPool('${sem}')" placeholder="과목명 검색 (예: 공통국어1, 문학, 음악)" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 font-bold" />
             <input type="number" id="fixedDefaultCred" value="4" min="1" max="8" class="w-16 px-2 py-2 rounded-lg border border-slate-300 font-mono text-center font-bold" />
           </div>
           <div id="fixedPoolList" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-60 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200 text-xs"></div>
@@ -2345,10 +2622,10 @@ function doGet(e) {
       window.filterFixedPool = function (sem) {
         const existing = new Set((state.school.fixed[sem] || []).map(c => normalizeSubjectName(c.name)));
         const q = (document.getElementById('fixedPoolSearch')?.value || '').trim().toLowerCase();
-        const pool = DATA.SUBJECT_CATALOG.filter(s => s.id < 150 && (!q || s.name.toLowerCase().includes(q) || s.group.toLowerCase().includes(q)));
+        const pool = DATA.SUBJECT_CATALOG.filter(s => !GENERIC_CAT_IDS.has(s.id) && (!q || s.name.toLowerCase().includes(q) || s.group.toLowerCase().includes(q)));
         document.getElementById('fixedPoolList').innerHTML = pool.map(s => {
           const added = existing.has(s.name);
-          return `<button type="button" onclick="toggleFixedCourseInSem('${sem}', '${s.name.replace(/'/g,"\\'")}')" class="p-2 rounded-lg border text-left transition ${added ? 'bg-emerald-100 border-emerald-400 text-emerald-900 font-bold' : 'bg-white border-slate-200 hover:border-indigo-400 text-slate-700'}"><div>${added ? '✔ ' : '+ '}${s.name}</div><div class="text-[10px] opacity-70">${s.group} · ${s.type}</div></button>`;
+          return `<button type="button" onclick="toggleFixedCourseInSem('${sem}', '${s.name.replace(/'/g,"\\'")}')" class="p-2 rounded-lg border text-left transition ${added ? 'bg-emerald-100 border-emerald-400 text-emerald-900 font-bold' : 'bg-white border-slate-200 hover:border-indigo-400 text-slate-700'}"><div>${added ? '✓ ' : '+ '}${s.name}</div><div class="text-[10px] opacity-70">${s.group} · ${s.type}</div></button>`;
         }).join('');
       };
 
@@ -2377,7 +2654,7 @@ function doGet(e) {
         document.getElementById('customRulesList').innerHTML = list.length ? list.map((cr, idx) => `
           <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200">
             <div><strong class="text-slate-800">${cr.label}</strong> <span class="text-slate-500">(${(cr.sems||[]).join(',')} · ${(cr.groups||[]).join(',')})</span></div>
-            <button onclick="removeCustomRule(${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1.5">✕</button>
+            <button onclick="removeCustomRule(${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1.5">×</button>
           </div>
         `).join('') : `<div class="text-slate-400">추가된 맞춤 조건이 없습니다.</div>`;
       }
@@ -2386,7 +2663,7 @@ function doGet(e) {
 
       window.openAddCustomRuleModal = function () {
         const groups = ['국어','수학','영어','사회','과학','체육','예술','기술·가정/정보','제2외국어/한문','교양'];
-        document.getElementById('infoModalHeader').innerHTML = `<h3 class="text-lg font-black text-slate-900 m-0">📌 학교 맞춤 선택 규칙 추가</h3>`;
+        document.getElementById('infoModalHeader').innerHTML = `<h3 class="text-lg font-black text-slate-900 m-0">학교 맞춤 선택 규칙 추가</h3>`;
         document.getElementById('infoModalBody').innerHTML = `
           <div class="space-y-3 text-xs">
             <div><label class="block font-bold text-slate-700 mb-1">규칙 안내 문구</label><input type="text" id="crLabel" placeholder="예: 2학년 1학기 과학 최대 3과목 선택" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-bold" /></div>
@@ -2419,7 +2696,7 @@ function doGet(e) {
 
       function renderBuilderGroups() {
         document.getElementById('builderGroupsWrap').innerHTML = state.school.groups.map((g, gIdx) => `
-          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70">
+          <div class="p-4 rounded-2xl soft-strip">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div class="flex items-center gap-2 flex-wrap">
                 <select onchange="updateGroupField(${gIdx}, 'sem', this.value)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-extrabold text-indigo-700">
@@ -2440,7 +2717,7 @@ function doGet(e) {
                 <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-800">
                   ${c.name}
                   <input type="number" min="1" max="8" value="${c.credits}" onchange="updateCourseCredits(${gIdx}, ${cIdx}, Number(this.value))" class="w-9 text-center font-mono text-[11px] bg-slate-50 border border-slate-200 rounded ml-0.5" />
-                  <button onclick="removeCourseFromGroup(${gIdx}, ${cIdx})" class="text-slate-400 hover:text-rose-600 ml-0.5 font-bold">✕</button>
+                  <button onclick="removeCourseFromGroup(${gIdx}, ${cIdx})" class="text-slate-400 hover:text-rose-600 ml-0.5 font-bold">×</button>
                 </span>
               `).join('')}
             </div>
@@ -2462,7 +2739,7 @@ function doGet(e) {
         document.getElementById('infoModalHeader').innerHTML = `<div><span class="text-xs font-extrabold text-emerald-700">${SEM_LABELS[g.sem]} · ${g.title}</span><h3 class="text-lg font-black text-slate-900 mt-0.5 mb-0">2022 개정 과목 풀에서 추가</h3></div>`;
         document.getElementById('infoModalBody').innerHTML = `
           <div class="flex gap-2 mb-3 text-xs">
-            <input type="text" id="poolSearchInput" oninput="filterAddCoursePool(${gIdx})" placeholder="🔍 과목명·교과군 검색" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 font-bold" />
+            <input type="text" id="poolSearchInput" oninput="filterAddCoursePool(${gIdx})" placeholder="과목명·교과군 검색" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 font-bold" />
             <input type="number" id="poolDefaultCred" value="3" min="1" max="6" class="w-16 px-2 py-2 rounded-lg border border-slate-300 font-mono text-center font-bold" />
           </div>
           <div id="addCoursePoolList" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-60 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200 text-xs"></div>
@@ -2479,10 +2756,10 @@ function doGet(e) {
         const g = state.school.groups[gIdx];
         const existing = new Set(g.courses.map(c => normalizeSubjectName(c.name)));
         const q = (document.getElementById('poolSearchInput')?.value || '').trim().toLowerCase();
-        const pool = DATA.SUBJECT_CATALOG.filter(s => s.id < 150 && s.type !== '공통' && (!q || s.name.toLowerCase().includes(q) || s.group.toLowerCase().includes(q)));
+        const pool = DATA.SUBJECT_CATALOG.filter(s => !GENERIC_CAT_IDS.has(s.id) && s.type !== '공통' && (!q || s.name.toLowerCase().includes(q) || s.group.toLowerCase().includes(q)));
         document.getElementById('addCoursePoolList').innerHTML = pool.map(s => {
           const added = existing.has(s.name);
-          return `<button type="button" onclick="toggleCourseInBuilderGroup(${gIdx}, '${s.name.replace(/'/g,"\\'")}')" class="p-2 rounded-lg border text-left transition ${added ? 'bg-emerald-100 border-emerald-400 text-emerald-900 font-bold' : 'bg-white border-slate-200 hover:border-indigo-400 text-slate-700'}"><div>${added ? '✔ ' : '+ '}${s.name}</div><div class="text-[10px] opacity-70">${s.group} · ${s.type}</div></button>`;
+          return `<button type="button" onclick="toggleCourseInBuilderGroup(${gIdx}, '${s.name.replace(/'/g,"\\'")}')" class="p-2 rounded-lg border text-left transition ${added ? 'bg-emerald-100 border-emerald-400 text-emerald-900 font-bold' : 'bg-white border-slate-200 hover:border-indigo-400 text-slate-700'}"><div>${added ? '✓ ' : '+ '}${s.name}</div><div class="text-[10px] opacity-70">${s.group} · ${s.type}</div></button>`;
         }).join('');
       };
 
@@ -2697,7 +2974,7 @@ function doGet(e) {
         state.school = {
           schoolName: detectedSchool, admissionYear: detectedYear,
           pattern: isPatternB ? '나이스 출력형 (자동 변환)' : '교육청 배당표형 (자동 변환)',
-          creativeCredits: 18, targetTotalCredits: 192, gasUrl: '',
+          creativeCredits: 18, targetTotalCredits: 192, gasUrl: state.school.gasUrl || localStorage.getItem('creditmap_gas_url') || '',
           fixed, groups: parsedGroups, rules: newRules
         };
         state.picks = {};
@@ -2713,7 +2990,7 @@ function doGet(e) {
         statusBox.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="font-extrabold text-emerald-800">
-              ✅ 변환 완료: <strong>${detectedSchool}</strong> · 불러온 시트: <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">${sheetName}</span> · 지정 ${fixedTotalCnt}과목 · 선택군 ${parsedGroups.length}개
+              변환 완료: <strong>${detectedSchool}</strong> · 불러온 시트: <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">${sheetName}</span> · 지정 ${fixedTotalCnt}과목 · 선택군 ${parsedGroups.length}개
             </div>
             ${wb.SheetNames.length > 1 ? `
               <div class="flex items-center gap-1.5">
@@ -2724,12 +3001,12 @@ function doGet(e) {
               </div>
             ` : ''}
           </div>
-          ${hasAllGradeSheet && !sheetName.includes('전체학년') ? `<div class="p-2 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900">💡 <strong>시트 안내:</strong> 엑셀의 <code>전체학년</code> 시트는 3학년(2024 입학)에 2015 개정 과목이 섞여 있어, <strong>2022 개정 교육과정 입학생 시트(<code>${sheetName}</code>)</strong>를 자동 선택했습니다. 아래 비교·검토 표에서 원본 시트와 대조해 보세요.</div>` : ''}
-          ${is2015Detected ? `<div class="p-2 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 font-bold">⚠️ 2015 개정 과목이 감지되었습니다. 2025~2027 입학생 시트를 선택해 주세요!</div>` : ''}
+          ${hasAllGradeSheet && !sheetName.includes('전체학년') ? `<div class="p-2 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900"><strong>시트 안내:</strong> 엑셀의 <code>전체학년</code> 시트는 3학년(2024 입학)에 2015 개정 과목이 섞여 있어, <strong>2022 개정 교육과정 입학생 시트(<code>${sheetName}</code>)</strong>를 자동 선택했습니다. 아래 비교·검토 표에서 원본 시트와 대조해 보세요.</div>` : ''}
+          ${is2015Detected ? `<div class="p-2 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 font-bold">2015 개정 과목이 감지되었습니다. 2025~2027 입학생 시트를 선택해 주세요!</div>` : ''}
           ${notesText ? `<div class="text-slate-600 bg-white p-2 rounded-lg border border-slate-200"><strong>추출된 유의사항:</strong> ${notesText.slice(0, 240)}</div>` : ''}
         `;
         statusBox.classList.remove('hidden');
-        showToast(`📂 '${detectedSchool}' [${sheetName}] 시트가 자동 변환되었습니다! 아래 비교·검토 표에서 확인하세요.`);
+        showToast(`'${detectedSchool}' [${sheetName}] 시트가 자동 변환되었습니다! 아래 비교·검토 표에서 확인하세요.`);
       };
 
       window.downloadSampleExcel = function (type) {
@@ -2835,14 +3112,14 @@ function doGet(e) {
             }
             canvas.classList.remove('hidden');
             msgEl.innerText = fullUrl.startsWith('file://')
-              ? '⚠️ 로컬 파일 주소로 QR이 생성되었습니다. 웹 배포 후 생성하면 스마트폰으로 바로 접속됩니다.'
-              : '✅ 스마트폰 카메라로 스캔하면 우리 학교 편제표로 즉시 접속됩니다!';
+              ? '로컬 파일 주소로 QR이 생성되었습니다. 웹 배포 후 생성하면 스마트폰으로 바로 접속됩니다.'
+              : '스마트폰 카메라로 스캔하면 우리 학교 편제표로 즉시 접속됩니다!';
           } catch (err) {
             canvas.classList.add('hidden');
             msgEl.innerText = 'URL 길이가 QR 최대 한도를 초과했습니다. 링크 복사를 이용해 주세요.';
           }
         }
-        showToast('✨ 우리 학교 전용 링크와 QR 코드가 생성되었습니다!');
+        showToast('우리 학교 전용 링크와 QR 코드가 생성되었습니다!');
       };
 
       window.downloadQRPng = function () {
@@ -2891,8 +3168,8 @@ function doGet(e) {
         state.aggSemFilter = sem;
         document.querySelectorAll('#aggSemFilterBtns button').forEach(btn => {
           btn.className = btn.dataset.sem === sem
-            ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white'
-            : 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600';
+            ? 'px-3 py-1 rounded-full text-xs font-semibold bg-[#1d1d1f] text-white'
+            : 'px-3 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]';
         });
         renderAggregateView();
       };
@@ -2900,7 +3177,7 @@ function doGet(e) {
       window.generateDemoClassForCurrentSchool = function () {
         state.submissions = buildVirtualClassForSchool(state.school);
         updateHeaderSchoolBadges(); renderAggregateView();
-        showToast(`⚡ '${state.school.schoolName}' 편제표에 맞춘 가상 학급 20명을 생성했습니다!`);
+        showToast(`'${state.school.schoolName}' 편제표에 맞춘 가상 학급 20명을 생성했습니다!`);
       };
 
       window.clearAllSubmissions = function () {
@@ -2908,27 +3185,81 @@ function doGet(e) {
         showToast('집계 목록을 비웠습니다.');
       };
 
+      window.configureGasUrlPrompt = function () {
+        const cur = state.school.gasUrl || localStorage.getItem('creditmap_gas_url') || '';
+        const input = prompt(
+          '구글 Apps Script 웹앱 주소(https://script.google.com/macros/s/.../exec)를 입력하세요.\n(시트 안에 만든 Apps Script 주소이므로 별도 시트 링크 없이 바로 읽어옵니다. 비우면 연결 해제)',
+          cur
+        );
+        if (input === null) return;
+        const cleaned = input.trim();
+        state.school.gasUrl = cleaned;
+        if (cleaned) localStorage.setItem('creditmap_gas_url', cleaned);
+        else localStorage.removeItem('creditmap_gas_url');
+        const bldInput = document.getElementById('bldGasUrl');
+        if (bldInput) bldInput.value = cleaned;
+        updateHeaderSchoolBadges();
+        showToast(cleaned ? '구글 시트 웹앱 주소가 연결되었습니다.' : '구글 시트 연결이 해제되었습니다.');
+      };
+
+      function fetchJsonWithJsonpFallback(url) {
+        return fetch(url, { method: 'GET', redirect: 'follow' })
+          .then(res => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .catch(() => new Promise((resolve, reject) => {
+            const cbName = '__cmGasCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+            const script = document.createElement('script');
+            const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 10000);
+            function cleanup() {
+              clearTimeout(timer);
+              try { delete window[cbName]; } catch (e) {}
+              if (script.parentNode) script.parentNode.removeChild(script);
+            }
+            window[cbName] = (data) => { cleanup(); resolve(data); };
+            script.onerror = () => { cleanup(); reject(new Error('jsonp_error')); };
+            const sep = url.includes('?') ? '&' : '?';
+            script.src = `${url}${sep}callback=${cbName}&_t=${Date.now()}`;
+            document.head.appendChild(script);
+          }));
+      }
+
       window.fetchFromGoogleSheet = function () {
-        let url = (state.school.gasUrl || '').trim();
+        let url = (state.school.gasUrl || localStorage.getItem('creditmap_gas_url') || '').trim();
         if (!url) {
-          url = prompt('구글 시트 Apps Script 웹앱 주소(https://script.google.com/macros/s/.../exec)를 입력하세요.\n(연동 코드는 [교사 편제 빌더 → 고급 설정]에서 복사할 수 있습니다)');
+          url = prompt('구글 Apps Script 웹앱 주소(https://script.google.com/macros/s/.../exec)를 입력하세요.\n(연동 코드는 [1. 우리 학교 맞춤형 제작 → 고급 설정]에서 복사할 수 있습니다)');
           if (!url || !url.trim()) return;
           url = url.trim();
-          state.school.gasUrl = url;
         }
-        showToast('☁️ 구글 시트에서 최신 학생 제출 결과를 불러오는 중...');
-        fetch(url)
-          .then(res => res.json())
+        state.school.gasUrl = url;
+        localStorage.setItem('creditmap_gas_url', url);
+        const bldInput = document.getElementById('bldGasUrl');
+        if (bldInput) bldInput.value = url;
+        updateHeaderSchoolBadges();
+
+        showToast('구글 시트에서 최신 학생 제출 결과를 불러오는 중...');
+        fetchJsonWithJsonpFallback(url)
           .then(data => {
-            const items = Array.isArray(data) ? data : (data.items || []);
-            if (!items.length) { showToast('구글 시트에 아직 제출된 학생 데이터가 없습니다.', true); return; }
-            state.submissions = items;
+            const rawItems = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+            if (!rawItems.length) {
+              showToast('구글 시트에 저장된 학생 데이터가 0건입니다. Apps Script 최신 코드(V4)로 새 버전 배포 후 다시 시도해 주세요.', true);
+              return;
+            }
+            // Deduplicate by (num + name), keeping latest submission, and auto-map picks to current school groups!
+            const dedupMap = new Map();
+            rawItems.forEach((stu, i) => {
+              const key = `${(stu.num || '').trim()}|${(stu.name || '').trim()}` || `row_${i}`;
+              const normalized = { ...stu, picks: normalizeSubmissionPicks(state.school, stu) };
+              dedupMap.set(key, normalized);
+            });
+            state.submissions = Array.from(dedupMap.values()).reverse();
             updateHeaderSchoolBadges();
             renderAggregateView();
-            showToast(`☁️ 구글 시트에서 ${items.length}명의 학생 선택 결과를 자동으로 불러왔습니다!`);
+            showToast(`구글 시트에서 ${state.submissions.length}명의 학생 선택 결과를 불러왔습니다!`);
           })
           .catch(() => {
-            showToast('구글 시트 불러오기에 실패했습니다. Apps Script가 "모든 사용자" 권한으로 배포되었는지 확인해 주세요.', true);
+            showToast('구글 시트 불러오기에 실패했습니다. Apps Script가 최신 코드(doGet 포함) + "모든 사용자" 권한으로 새 버전 배포되었는지 확인해 주세요.', true);
           });
       };
 
@@ -2948,10 +3279,11 @@ function doGet(e) {
         let validCount = 0;
 
         const studentRows = subs.map((stu, idx) => {
-          const v = validateDesign(state.school, stu.picks || {});
+          const normPicks = normalizeSubmissionPicks(state.school, stu);
+          const v = validateDesign(state.school, normPicks);
           if (v.isValid) validCount++;
           (state.school.groups || []).forEach(g => {
-            ((stu.picks && stu.picks[g.id]) || []).forEach(pn => {
+            ((normPicks && normPicks[g.id]) || []).forEach(pn => {
               const norm = normalizeSubjectName(pn);
               const k = `${g.sem}|${norm}`;
               if (!demand[k]) demand[k] = { sem: g.sem, name: norm, count: 0 };
@@ -3002,20 +3334,20 @@ function doGet(e) {
           const isLow = d.count > 0 && d.count <= 4;
           const info = getSubjectInfo(d.name);
           return `
-            <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/60">
-              <div class="flex items-center justify-between text-xs mb-1">
-                <div class="flex items-center gap-1.5 font-bold text-slate-800">
-                  <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-mono text-[10px]">${d.sem}</span>
-                  <button onclick="openSubjectModal('${d.name}')" class="hover:text-indigo-700 hover:underline">${d.name}</button>
-                  <span class="text-[10px] font-semibold text-slate-400">${info.group}</span>
-                  ${isLow ? '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">소수선택</span>' : ''}
+            <div class="py-3">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <div class="flex items-center gap-2 font-semibold text-[#1d1d1f]">
+                  <span class="px-2 py-0.5 rounded-md bg-black/[0.05] text-[#424245] font-mono text-[10px]">${d.sem}</span>
+                  <button onclick="openSubjectModal('${d.name}')" class="hover:text-[#0071e3] hover:underline font-bold">${d.name}</button>
+                  <span class="text-[11px] font-normal text-[#86868b]">${info.group}</span>
+                  ${isLow ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/14 text-amber-800">소수선택</span>' : ''}
                 </div>
-                <div class="font-mono font-extrabold text-slate-900">
-                  ${d.count}명 <span class="text-[11px] font-bold text-indigo-600 ml-1">(${sections}반 예상)</span>
+                <div class="font-semibold text-[#1d1d1f]">
+                  ${d.count}명 <span class="text-[11px] font-medium text-[#0071e3] ml-1">${sections}반 예상</span>
                 </div>
               </div>
-              <div class="h-2 bg-slate-200 rounded-full overflow-hidden">
-                <div class="h-full rounded-full ${isLow ? 'bg-amber-400' : 'bg-gradient-to-r from-indigo-500 to-emerald-500'}" style="width:${pct}%"></div>
+              <div class="h-1.5 bg-black/[0.06] rounded-full overflow-hidden">
+                <div class="h-full rounded-full ${isLow ? 'bg-amber-400' : 'bg-[#0071e3]'}" style="width:${pct}%"></div>
               </div>
             </div>
           `;
@@ -3050,7 +3382,7 @@ function doGet(e) {
         document.getElementById('studentMemoInput').value = stu.memo || '';
         state.selectedMajors = [...(stu.majors || [])].slice(0, 3);
         state.activeUnivMajor = state.selectedMajors[0] || null;
-        state.picks = JSON.parse(JSON.stringify(stu.picks || {}));
+        state.picks = JSON.parse(JSON.stringify(normalizeSubmissionPicks(state.school, stu)));
         switchView('student');
         showToast(`${stu.num} ${stu.name} 학생의 선택안을 불러왔습니다.`);
       };
@@ -3064,7 +3396,7 @@ function doGet(e) {
           reader.onload = (ev) => {
             try {
               const obj = JSON.parse(ev.target.result);
-              if (obj && obj.picks) { state.submissions.unshift(obj); loaded++; }
+              if (obj && obj.picks) { state.submissions.unshift({ ...obj, picks: normalizeSubmissionPicks(state.school, obj) }); loaded++; }
             } catch (err) {}
             if (loaded > 0) { renderAggregateView(); showToast(`${loaded}명의 학생 데이터를 불러왔습니다.`); }
           };
@@ -3074,7 +3406,7 @@ function doGet(e) {
       };
 
       window.openPasteCodeModal = function () {
-        document.getElementById('infoModalHeader').innerHTML = `<h3 class="text-lg font-black text-slate-900 m-0">📋 학생 제출 코드 붙여넣기</h3>`;
+        document.getElementById('infoModalHeader').innerHTML = `<h3 class="text-lg font-black text-slate-900 m-0">학생 제출 코드 붙여넣기</h3>`;
         document.getElementById('infoModalBody').innerHTML = `
           <p class="text-xs text-slate-600">학생이 보낸 <code>CM1:...</code> 제출 코드를 붙여넣으세요. (한 줄에 1명씩 여러 명 동시 입력 가능)</p>
           <textarea id="pasteCodeArea" rows="5" placeholder="CM1:..." class="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs"></textarea>
@@ -3093,7 +3425,7 @@ function doGet(e) {
           try {
             const payload = line.startsWith('CM1:') ? line.slice(4) : line;
             const obj = JSON.parse(LZString.decompressFromBase64(payload));
-            if (obj && obj.picks) { state.submissions.unshift(obj); added++; }
+            if (obj && obj.picks) { state.submissions.unshift({ ...obj, picks: normalizeSubmissionPicks(state.school, obj) }); added++; }
           } catch (e) {}
         });
         closeInfoModal();
@@ -3105,7 +3437,7 @@ function doGet(e) {
         if (!state.submissions.length) { showToast('내보낼 학생 데이터가 없습니다.', true); return; }
         const header = ['학교명', '학번', '성명', '희망학과(1~3지망)', '총이수학점', '규칙검증', '2-1 선택과목', '2-2 선택과목', '3-1 선택과목', '3-2 선택과목', '상담메모'];
         const rows = state.submissions.map(stu => {
-          const v = validateDesign(state.school, stu.picks || {});
+          const v = validateDesign(state.school, normalizeSubmissionPicks(state.school, stu));
           const bySem = (sem) => v.taken.filter(t => t.sem === sem && !t.isFixed).map(t => t.name).join(' / ');
           return [
             `"${state.school.schoolName}"`, `"${stu.num}"`, `"${stu.name}"`, `"${(stu.majors || []).join(', ')}"`,
@@ -3160,7 +3492,7 @@ function doGet(e) {
             document.getElementById('navAggBtn').classList.add('hidden');
             document.getElementById('schoolPresetSwitchWrap').classList.add('hidden');
             document.getElementById('studentLockUnlockBtn').classList.remove('hidden');
-            showToast(`🏫 ${decoded.schoolName} 전용 편제표를 불러왔습니다!`);
+            showToast(`${decoded.schoolName} 전용 편제표를 불러왔습니다!`);
             return true;
           }
         } catch (e) {
@@ -3171,12 +3503,18 @@ function doGet(e) {
 
       function bootstrap() {
         initMajorSelectors();
+        const savedGas = localStorage.getItem('creditmap_gas_url');
         const loaded = loadFromHashIfPresent();
-        if (!loaded) {
+        if (loaded) {
+          // 학생 전용 링크(#cfg=...)로 접속 시 바로 학생 화면 표시
+          switchView('student');
+        } else {
+          if (savedGas && !state.school.gasUrl) state.school.gasUrl = savedGas;
           state.activeSemTab = getActiveSemesters(state.school)[0];
           state.submissions = buildVirtualClassForSchool(state.school);
+          // 기본 첫 화면은 [1. 우리 학교 맞춤형 제작] (교사 편제 빌더)
+          switchView('builder');
         }
-        renderStudentAll();
       }
 
       window.addEventListener('hashchange', () => {
