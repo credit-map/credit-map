@@ -515,9 +515,9 @@
     </main>
 
     <!-- ==================== VIEW 2 (TAB 1): 1. 학교 맞춤형 제작 ==================== -->
-    <main id="view-builder" class="view-section active max-w-[1380px] mx-auto px-4 sm:px-6 py-6">
+    <main id="view-builder" class="view-section active max-w-[1380px] mx-auto px-4 sm:px-6 py-5">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div class="lg:col-span-8 flex flex-col gap-5">
+        <div class="lg:col-span-8 flex flex-col gap-5 lg:max-h-[calc(100vh-104px)] lg:overflow-y-auto lg:pr-2 pb-6">
           <section class="card-surface p-6">
             <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
               <div>
@@ -644,7 +644,7 @@
           </section>
         </div>
 
-        <aside class="lg:col-span-4 lg:sticky lg:top-[80px] flex flex-col gap-5">
+        <aside class="lg:col-span-4 lg:max-h-[calc(100vh-104px)] lg:overflow-y-auto lg:pr-1 pb-6 flex flex-col gap-5">
           <div class="card-surface p-6">
             <span class="text-[11px] font-semibold text-[#0071e3] tracking-wide">STEP 3 · 학생 배포</span>
             <h3 class="text-lg font-bold tracking-tight text-[#1d1d1f] mt-0.5 mb-1.5">전용 링크 · QR 코드 발급</h3>
@@ -768,9 +768,13 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
-          <label class="text-xs font-semibold text-[#424245] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/[0.04]">
+          <label class="text-xs font-semibold text-[#424245] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/[0.04]" title="선택 인원을 이 기준 인원으로 나누어 예상 분반 수를 올림 계산합니다">
             분반 기준
             <input type="number" id="classSizeInput" value="25" min="10" max="40" onchange="renderAggregateView()" class="w-11 text-center font-semibold bg-white border border-black/10 rounded-lg px-1 py-0.5" />명
+          </label>
+          <label class="text-xs font-semibold text-[#424245] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-900" title="이 인원 이하로 선택한 과목을 소수선택(폐강 주의)으로 표시합니다">
+            소수 기준 ≤
+            <input type="number" id="lowDemandInput" value="4" min="1" max="20" onchange="renderAggregateView()" class="w-10 text-center font-semibold bg-white border border-amber-300/60 rounded-lg px-1 py-0.5 text-amber-900" />명
           </label>
           <button onclick="exportAggregateCSV()" class="px-3.5 py-2 btn-apple-neutral text-xs inline-flex items-center gap-1.5">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 학생별 CSV
@@ -1271,7 +1275,7 @@
         if (state.compCollapsed) {
           state.compCollapsed = false;
           document.getElementById('compPanelBody').classList.remove('hidden');
-          document.getElementById('compCollapseBtn').innerText = '접기 ▲';
+          document.getElementById('compCollapseBtn').innerText = '접기';
         }
         document.getElementById('compTabInter').className = tab === 'intersection'
           ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-[#1d1d1f] shadow-xs transition inline-flex items-center gap-1.5'
@@ -2557,10 +2561,10 @@ function doGet(e) {
 
           return `
             <tr class="hover:bg-slate-50">
-              <td class="p-2 border border-slate-200 text-center font-black text-slate-800">${SEM_LABELS[sem]}</td>
-              <td class="p-2 border border-slate-200 text-slate-700 leading-snug"><span class="font-bold text-emerald-700">[${fList.length}과목 · ${fc}학점]</span> ${fSummary}</td>
-              <td class="p-2 border border-slate-200 leading-snug">${gSummary}</td>
-              <td class="p-2 border border-slate-200 text-center font-mono font-black text-indigo-700">${fc + ec}학점</td>
+              <td class="p-2.5 border-r last:border-r-0 border-black/[0.05] text-center font-black text-slate-800">${SEM_LABELS[sem]}</td>
+              <td class="p-2.5 border-r last:border-r-0 border-black/[0.05] text-slate-700 leading-snug"><span class="font-bold text-emerald-700">[${fList.length}과목 · ${fc}학점]</span> ${fSummary}</td>
+              <td class="p-2.5 border-r last:border-r-0 border-black/[0.05] leading-snug">${gSummary}</td>
+              <td class="p-2.5 border-r last:border-r-0 border-black/[0.05] text-center font-mono font-black text-indigo-700">${fc + ec}학점</td>
             </tr>
           `;
         });
@@ -2568,10 +2572,10 @@ function doGet(e) {
         const grandTotal = grandCourse + (Number(sc.creativeCredits) || 18);
         rows.push(`
           <tr class="bg-emerald-50/80 font-black">
-            <td class="p-2 border border-slate-200 text-center text-slate-900">3개년 합계</td>
-            <td class="p-2 border border-slate-200 text-emerald-900">학교지정 합계: ${grandFixed}학점</td>
-            <td class="p-2 border border-slate-200 text-indigo-900">학생선택 합계: ${grandElec}학점 · 창체: ${sc.creativeCredits}학점</td>
-            <td class="p-2 border border-slate-200 text-center font-mono text-sm ${grandTotal >= sc.targetTotalCredits ? 'text-emerald-700' : 'text-rose-600'}">${grandTotal}/${sc.targetTotalCredits}</td>
+            <td class="p-2.5 border-r last:border-r-0 border-black/[0.05] text-center text-slate-900">3개년 합계</td>
+            <td class="p-2.5 border-r last:border-r-0 border-black/[0.05] text-emerald-900">학교지정 합계: ${grandFixed}학점</td>
+            <td class="p-2.5 border-r last:border-r-0 border-black/[0.05] text-indigo-900">학생선택 합계: ${grandElec}학점 · 창체: ${sc.creativeCredits}학점</td>
+            <td class="p-2.5 border-r last:border-r-0 border-black/[0.05] text-center font-mono text-sm ${grandTotal >= sc.targetTotalCredits ? 'text-emerald-700' : 'text-rose-600'}">${grandTotal}/${sc.targetTotalCredits}</td>
           </tr>
         `);
         document.getElementById('builderAuditTableBody').innerHTML = rows.join('');
@@ -3311,9 +3315,10 @@ function doGet(e) {
         document.getElementById('aggMainContent').classList.toggle('hidden', subs.length === 0);
 
         const classSize = Math.max(10, Number(document.getElementById('classSizeInput')?.value) || 25);
+        const lowLimit = Math.max(1, Number(document.getElementById('lowDemandInput')?.value) || 4);
         const { demand, missingDemand, validCount, studentRows } = computeAggregateStats();
 
-        const lowDemandCnt = Object.values(demand).filter(d => d.count > 0 && d.count <= 4).length;
+        const lowDemandCnt = Object.values(demand).filter(d => d.count > 0 && d.count <= lowLimit).length;
         const missingArr = Object.entries(missingDemand).sort((a, b) => b[1] - a[1]);
 
         document.getElementById('aggTotalStudents').innerText = `${subs.length}명`;
@@ -3331,7 +3336,7 @@ function doGet(e) {
         document.getElementById('aggSubjectChart').innerHTML = allDemandArr.map(d => {
           const pct = Math.round((d.count / maxCnt) * 100);
           const sections = d.count === 0 ? 0 : Math.ceil(d.count / classSize);
-          const isLow = d.count > 0 && d.count <= 4;
+          const isLow = d.count > 0 && d.count <= lowLimit;
           const info = getSubjectInfo(d.name);
           return `
             <div class="py-3">
@@ -3458,6 +3463,7 @@ function doGet(e) {
       window.exportSubjectSummaryCSV = function () {
         if (!state.submissions.length) { showToast('집계된 학생 데이터가 없습니다.', true); return; }
         const classSize = Math.max(10, Number(document.getElementById('classSizeInput')?.value) || 25);
+        const lowLimit = Math.max(1, Number(document.getElementById('lowDemandInput')?.value) || 4);
         const { demand } = computeAggregateStats();
         const arr = Object.values(demand).sort((a, b) => a.sem.localeCompare(b.sem) || b.count - a.count);
         const header = ['학교명', '학기', '교과(군)', '과목명', '과목유형', '평가방식', '희망인원', `예상분반(${classSize}명기준)`, '비고'];
@@ -3465,7 +3471,7 @@ function doGet(e) {
           const info = getSubjectInfo(d.name);
           const ev = evalBadgeInfo(info.eval);
           const sec = d.count === 0 ? 0 : Math.ceil(d.count / classSize);
-          const note = d.count > 0 && d.count <= 4 ? '소수선택(폐강주의)' : '';
+          const note = d.count > 0 && d.count <= lowLimit ? '소수선택(폐강주의)' : '';
           return [`"${state.school.schoolName}"`, `"${d.sem}"`, `"${info.group}"`, `"${d.name}"`, `"${info.type}"`, `"${ev.text}"`, d.count, sec, `"${note}"`].join(',');
         });
         const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
