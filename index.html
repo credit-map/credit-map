@@ -492,15 +492,21 @@
             </div>
 
             <div class="pt-4 hairline-t">
-              <div class="flex items-center justify-between mb-2">
-                <span class="font-semibold text-[#1d1d1f]">2028 내신 평가유형 밸런스</span>
-                <span class="text-[10px] text-[#6e6e73] flex items-center gap-2">
-                  <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>5등급</span>
-                  <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>절대</span>
-                  <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>P/F</span>
-                </span>
+              <div class="p-3.5 rounded-2xl bg-gradient-to-br from-[#f8faff] to-[#f2fbf8] border border-black/[0.06] space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-[12.5px] text-[#1d1d1f]">2028 내신 5등급 부담도</span>
+                  <span id="evalBurdenPill" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-black/[0.06] text-[#424245]">분석 대기</span>
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-[#6e6e73]">
+                  <span id="evalSummaryRatio" class="font-semibold text-[#424245]">2·3학년 5등급 비중 -</span>
+                  <span class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-400"></span>5등급</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>절대</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-400"></span>P/F</span>
+                  </span>
+                </div>
+                <div id="evalBalanceBox" class="space-y-2"></div>
               </div>
-              <div id="evalBalanceBox" class="space-y-2"></div>
             </div>
 
             <div class="pt-4 hairline-t">
@@ -840,12 +846,12 @@
                 <h3 class="text-base font-bold text-[#1d1d1f] m-0">학기별 선택과목 희망 인원 · 예상 분반 · 필요 시수</h3>
                 <p class="text-[11px] text-[#6e6e73] mt-0.5 mb-0">분반 수와 소수 기준은 상단에서 실시간으로 조정할 수 있습니다.</p>
               </div>
-              <div class="flex gap-1" id="aggSemFilterBtns">
+              <div class="flex gap-1 flex-wrap" id="aggSemFilterBtns">
                 <button class="px-3 py-1 rounded-full text-xs font-semibold bg-[#1d1d1f] text-white" data-sem="all" onclick="setAggSemFilter('all')">전체</button>
-                <button class="px-3 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]" data-sem="2-1" onclick="setAggSemFilter('2-1')">2-1</button>
-                <button class="px-3 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]" data-sem="2-2" onclick="setAggSemFilter('2-2')">2-2</button>
-                <button class="px-3 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]" data-sem="3-1" onclick="setAggSemFilter('3-1')">3-1</button>
-                <button class="px-3 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]" data-sem="3-2" onclick="setAggSemFilter('3-2')">3-2</button>
+                <button class="px-2.5 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]" data-sem="2-1" onclick="setAggSemFilter('2-1')">2-1 (차년도)</button>
+                <button class="px-2.5 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]" data-sem="2-2" onclick="setAggSemFilter('2-2')">2-2 (차년도)</button>
+                <button class="px-2.5 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]" data-sem="3-1" onclick="setAggSemFilter('3-1')">3-1 (예비)</button>
+                <button class="px-2.5 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]" data-sem="3-2" onclick="setAggSemFilter('3-2')">3-2 (예비)</button>
               </div>
             </div>
             <div id="aggSubjectChart" class="divide-y divide-black/[0.06] max-h-[540px] overflow-y-auto pr-1"></div>
@@ -863,25 +869,55 @@
         </div>
 
         <div class="lg:col-span-5 flex flex-col gap-5">
-          <!-- 킬러 기능: 교과(군)별 필요 총 시수 산출 -->
+          <!-- 교과(군)별 학기 주당 필요 시수 (차년도 2학년 vs 2년 후 3학년 예비 엄밀 분리) -->
           <div class="card-surface p-6">
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">교과(군)별 선택과목 필요 시수</h3>
-              <span id="aggTotalHoursPill" class="text-[11px] font-bold text-[#0f766e] bg-emerald-500/12 px-2.5 py-0.5 rounded-full">총 0시수</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">교과(군)별 학기 주당 필요 시수</h3>
+              <span id="aggTotalHoursPill" class="text-[11px] font-bold text-[#0f766e] bg-emerald-500/12 px-2.5 py-0.5 rounded-full">2-1 주당 0시수</span>
             </div>
-            <p class="text-[11px] text-[#6e6e73] mb-3.5">과목별 <code>예상 분반 × 운영학점</code>을 교과(군)별로 합산한 교사 수급·시수 배당 참고치입니다.</p>
+            <p class="text-[11px] text-[#6e6e73] leading-relaxed mb-3">
+              현재 1학년 기준으로 <strong class="text-[#1d1d1f]">2학년(2-1·2-2)은 차년도 교사 시수 배정용</strong>, <strong class="text-[#6e6e73]">3학년(3-1·3-2)은 2년 후 중장기 예비 수요</strong>로 구분해 <strong>1개 학기 주당 시수(분반×학점)</strong>를 계산합니다.
+            </p>
+            <div class="flex items-center gap-1 flex-wrap mb-3" id="aggHoursSemBtns">
+              <button type="button" data-hsem="2-1" onclick="setAggHoursSem('2-1')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1d1d1f] text-white">2-1 차년도</button>
+              <button type="button" data-hsem="2-2" onclick="setAggHoursSem('2-2')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/[0.05] text-[#424245]">2-2 차년도</button>
+              <button type="button" data-hsem="3-1" onclick="setAggHoursSem('3-1')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/[0.05] text-[#424245]">3-1 예비</button>
+              <button type="button" data-hsem="3-2" onclick="setAggHoursSem('3-2')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/[0.05] text-[#424245]">3-2 예비</button>
+            </div>
+            <div id="aggHoursContextBanner" class="mb-3 px-3 py-2 rounded-xl bg-emerald-500/8 text-emerald-900 text-[11px] font-medium"></div>
             <div id="aggDeptHoursBox" class="grid grid-cols-2 gap-2 text-xs"></div>
           </div>
 
+          <!-- 미개설 진로 권장과목 (친절한 설명 + 관련 학과 근거 표시) -->
           <div class="card-surface p-6">
-            <h3 class="text-[15px] font-bold text-[#1d1d1f] mb-1">미개설 희망 권장과목 (공동교육과정 수요)</h3>
-            <p class="text-[11px] text-[#6e6e73] mb-3.5">학생 희망학과에서 권장하지만 우리 학교 편제표에 미개설된 과목 순위입니다.</p>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">미개설 진로 권장과목 (희망학과 기반)</h3>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#0071e3]/10 text-[#0071e3]">공동교육과정 근거</span>
+            </div>
+            <div class="p-3 rounded-xl soft-strip text-[11px] text-[#424245] leading-relaxed mb-3.5">
+              학생이 직접 신청한 과목이 아니라, 학생들이 입력한 <strong>희망학과(1~3지망)</strong>에서 대학 진학 시 이수를 권장하지만 <strong>현재 우리 학교 편제표에 개설되지 않은 과목</strong>을 자동 집계했습니다. 공동교육과정·온라인학교 개설 수요 근거로 활용하세요.
+            </div>
             <div id="aggMissingChart" class="space-y-2 text-xs"></div>
           </div>
 
+          <!-- 제출 학생별 설계 · 오류 현황 (반별 필터 + 오류 우선 정렬 + 오류만 보기) -->
           <div class="card-surface p-6">
-            <h3 class="text-[15px] font-bold text-[#1d1d1f] mb-3">제출 학생별 설계 · 오류 현황</h3>
-            <div class="max-h-[340px] overflow-y-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">제출 학생별 설계 · 오류 현황</h3>
+              <span id="aggStudentCountTag" class="text-[11px] font-semibold text-[#6e6e73]"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 mb-3">
+              <select id="aggClassFilterSel" onchange="setAggClassFilter(this.value)" class="px-2.5 py-1.5 apple-input text-xs font-semibold text-[#1d1d1f]">
+                <option value="all">전체 반</option>
+              </select>
+              <button type="button" id="aggSortModeBtn" onclick="toggleAggSortMode()" class="px-2.5 py-1.5 rounded-xl bg-[#1d1d1f] text-white text-[11px] font-semibold transition">
+                오류 우선 정렬
+              </button>
+              <button type="button" id="aggErrorsOnlyBtn" onclick="toggleAggErrorsOnly()" class="px-2.5 py-1.5 rounded-xl bg-black/[0.05] hover:bg-black/[0.09] text-[#424245] text-[11px] font-semibold transition">
+                오류만 보기
+              </button>
+            </div>
+            <div class="max-h-[380px] overflow-y-auto">
               <table class="w-full text-xs text-left border-collapse">
                 <thead class="sticky top-0 bg-white/95 backdrop-blur">
                   <tr class="text-[#6e6e73] border-b border-black/[0.08]">
@@ -1103,6 +1139,10 @@
         picks: {},
         submissions: [],
         aggSemFilter: 'all',
+        aggHoursSem: '2-1',
+        aggClassFilter: 'all',
+        aggSortMode: 'errors_first',
+        aggErrorsOnly: false,
         lastParsedWorkbook: null,
         fixedExpanded: false,
         fixedEditorExpanded: true
@@ -2010,7 +2050,7 @@
       }
 
       function renderRoadmapBoard(container, val) {
-        // 1. Build active prerequisite progression chains from student's taken courses
+        const inter = computeMajorIntersection();
         const takenByName = {};
         val.taken.forEach(t => {
           const idx = SEMESTERS.indexOf(t.sem);
@@ -2018,7 +2058,26 @@
             takenByName[t.name] = t;
           }
         });
+        const offeredMap = getSchoolOfferedMap();
 
+        // 1. Top 3-Year Summary Ribbon metrics
+        const targetTotal = state.school.targetTotalCredits || 192;
+        const elecRecOffered = inter.items.filter(it => !it.isFixed && it.isOffered);
+        const recTakenCnt = elecRecOffered.filter(it => {
+          if (takenByName[it.name]) return true;
+          if (['제2외국어', '제2외국어 회화', '제2외국어 문화', '제2외국어/한문'].includes(it.name)) {
+            return getCategoryTakenMatches(it.name, val.taken).length > 0;
+          }
+          return false;
+        }).length;
+        const recPct = elecRecOffered.length ? Math.round((recTakenCnt / elecRecOffered.length) * 100) : 0;
+
+        const yr1Cred = val.taken.filter(t => t.sem === '1-1' || t.sem === '1-2').reduce((a, b) => a + b.credits, 0);
+        const yr2Cred = val.taken.filter(t => t.sem === '2-1' || t.sem === '2-2').reduce((a, b) => a + b.credits, 0);
+        const yr3Cred = val.taken.filter(t => t.sem === '3-1' || t.sem === '3-2').reduce((a, b) => a + b.credits, 0);
+        const yrSum = Math.max(1, yr1Cred + yr2Cred + yr3Cred);
+
+        // 2. Build Prerequisite Progression Tracks (plus recommended next-step follow-up!)
         const childrenMap = {};
         const hasParentInTaken = new Set();
         Object.values(takenByName).forEach(t => {
@@ -2046,35 +2105,75 @@
         Object.keys(childrenMap).forEach(root => {
           if (!hasParentInTaken.has(root)) walkChain(root, [root]);
         });
-        // Keep meaningful elective-involved chains (filter out pure 1-grade common1->common2 pairs)
         const meaningfulChains = chains.filter(ch => ch.some(n => takenByName[n] && !takenByName[n].isFixed));
 
-        const chainsHtml = meaningfulChains.length ? meaningfulChains.map(ch => {
-          const grp = getSubjectInfo(ch[ch.length - 1]).group;
-          const grpCls = GROUP_COLORS[grp] || 'bg-slate-500/10 text-[#6e6e73]';
-          const nodes = ch.map((n, idx) => {
-            const t = takenByName[n];
-            let arrow = '';
-            if (idx > 0) {
-              const prevT = takenByName[ch[idx - 1]];
-              const okOrder = SEMESTERS.indexOf(prevT.sem) <= SEMESTERS.indexOf(t.sem);
-              arrow = `<span class="text-xs font-bold ${okOrder ? 'text-[#0071e3]' : 'text-rose-500'}" title="${okOrder ? '위계 순서 적합' : '선수 과목보다 먼저 배치됨'}">${okOrder ? '→' : '(순서주의)→'}</span>`;
-            }
-            return `${arrow}<button type="button" onclick="openSubjectModal('${n.replace(/'/g,"\'")}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${t.isFixed ? 'bg-white text-[#424245] border border-black/[0.08]' : 'bg-[#0071e3]/12 text-[#005bb5] hover:bg-[#0071e3]/20'}">${n} <span class="opacity-65 font-normal">${t.sem}</span></button>`;
-          }).join('');
-          return `
-            <div class="flex flex-wrap items-center gap-1.5 py-2">
-              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${grpCls} mr-1">${grp}</span>
-              ${nodes}
-            </div>
-          `;
-        }).join('') : `<div class="text-xs text-[#6e6e73] py-1">선택과목을 담으면 <strong>대수 → 미적분Ⅰ → 미적분Ⅱ</strong>, <strong>물리학 → 역학과 에너지</strong> 같은 3개년 학습 위계 연결이 자동으로 시각화됩니다.</div>`;
+        // Detect unpicked follow-up courses offered at school for taken prerequisites
+        const nextHints = [];
+        Object.keys(offeredMap).forEach(offName => {
+          if (takenByName[offName]) return;
+          const info = getSubjectInfo(offName);
+          const metPres = (info.prereq || []).filter(p => takenByName[p]);
+          if (metPres.length > 0 && (inter.offeredMatches[offName] || []).length > 0) {
+            nextHints.push({ from: metPres[0], to: offName, sems: offeredMap[offName].sems });
+          }
+        });
 
-        // 2. Render 3-Column Academic Year Timeline (1학년 · 2학년 · 3학년)
+        const tracksHtml = meaningfulChains.length ? `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${meaningfulChains.map(ch => {
+              const lastGrp = getSubjectInfo(ch[ch.length - 1]).group;
+              const grpCls = GROUP_COLORS[lastGrp] || 'bg-slate-500/10 text-[#6e6e73]';
+              let hasOrderIssue = false;
+              for (let i = 1; i < ch.length; i++) {
+                if (SEMESTERS.indexOf(takenByName[ch[i - 1]].sem) > SEMESTERS.indexOf(takenByName[ch[i]].sem)) hasOrderIssue = true;
+              }
+              const stepsHtml = ch.map((n, idx) => {
+                const t = takenByName[n];
+                const isLast = idx === ch.length - 1;
+                let conn = '';
+                if (idx > 0) {
+                  const prevT = takenByName[ch[idx - 1]];
+                  const okOrder = SEMESTERS.indexOf(prevT.sem) <= SEMESTERS.indexOf(t.sem);
+                  conn = `<span class="flex items-center px-1 text-[11px] font-bold ${okOrder ? 'text-[#0071e3]/70' : 'text-rose-500'}" title="${okOrder ? '정상 위계' : '선수과목보다 앞 학기에 배치됨'}">${okOrder ? '→' : '!→'}</span>`;
+                }
+                return `${conn}<button type="button" onclick="openSubjectModal('${n.replace(/'/g,"\\'")}')" class="inline-flex flex-col items-start px-2.5 py-1.5 rounded-xl border text-left transition ${isLast ? 'bg-[#0071e3] text-white border-[#0071e3] shadow-xs' : t.isFixed ? 'bg-white text-[#424245] border-black/[0.08] hover:border-[#0071e3]/40' : 'bg-[#eef5ff] text-[#005bb5] border-[#0071e3]/20 hover:bg-[#dfeaff]'}">
+                  <span class="text-[9.5px] font-semibold ${isLast ? 'text-white/75' : 'text-[#86868b]'}">${t.sem}${t.isFixed ? ' 지정' : ''}</span>
+                  <span class="text-[11.5px] font-bold leading-tight">${n}</span>
+                </button>`;
+              }).join('');
+
+              return `
+                <div class="p-3.5 rounded-2xl bg-white/90 border border-black/[0.07] space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded-md ${grpCls}">${lastGrp} 심화 트랙</span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${hasOrderIssue ? 'bg-rose-500/12 text-rose-700' : 'bg-emerald-500/12 text-emerald-700'}">${hasOrderIssue ? '이수 순서 점검' : `${ch.length}단계 연계`}</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-y-1.5">${stepsHtml}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : `
+          <div class="p-4 rounded-2xl soft-strip flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-[#6e6e73] leading-relaxed">
+              선택과목을 담으면 <strong class="text-[#1d1d1f]">대수 → 미적분Ⅰ → 미적분Ⅱ</strong>, <strong class="text-[#1d1d1f]">물리학 → 역학과 에너지</strong> 같은 전공 학습 위계 트랙이 자동으로 카드로 정리됩니다.
+            </div>
+            <button type="button" onclick="autoFillRecommendedOnly()" class="px-3.5 py-1.5 rounded-full btn-apple-tint text-xs shrink-0">권장과목 자동 담기</button>
+          </div>
+        `;
+
+        const nextHintHtml = nextHints.length ? `
+          <div class="flex flex-wrap items-center gap-1.5 pt-2 text-[11px]">
+            <span class="font-semibold text-[#0f766e]">이어 듣기 추천(우리 학교 개설):</span>
+            ${nextHints.slice(0, 4).map(h => `<button type="button" onclick="setActiveSemTab('${h.sems[0]}')" class="px-2.5 py-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-800 font-semibold transition">${h.from} → ${h.to} (${h.sems[0]})</button>`).join('')}
+          </div>
+        ` : '';
+
+        // 3. Elevated 3-Column Academic Year Timeline (1학년 · 2학년 · 3학년)
         const years = [
-          { title: '1학년', sub: '공통 기초 과정', sems: ['1-1', '1-2'] },
-          { title: '2학년', sub: '일반 · 진로 탐색', sems: ['2-1', '2-2'] },
-          { title: '3학년', sub: '진로 심화 · 융합', sems: ['3-1', '3-2'] }
+          { title: '1학년', badge: '공통 기초', accent: 'from-[#e8f2ff] to-[#f4f8ff]', dot: 'bg-sky-500', sems: ['1-1', '1-2'], cred: yr1Cred },
+          { title: '2학년', badge: '일반 · 진로 탐색', accent: 'from-[#ecfdf5] to-[#f4fbf8]', dot: 'bg-emerald-500', sems: ['2-1', '2-2'], cred: yr2Cred },
+          { title: '3학년', badge: '진로 심화 · 융합', accent: 'from-[#f3f0ff] to-[#f8f6ff]', dot: 'bg-indigo-500', sems: ['3-1', '3-2'], cred: yr3Cred }
         ];
 
         const yearColsHtml = years.map(yr => {
@@ -2088,7 +2187,7 @@
             const rel5Cnt = val.taken.filter(t => t.sem === sem && getSubjectInfo(t.name).eval === '5등급').length;
 
             return `
-              <div class="p-4 rounded-2xl bg-white/90 border border-black/[0.07] space-y-3">
+              <div class="p-4 rounded-2xl bg-white/95 border border-black/[0.07] shadow-xs space-y-3">
                 <div class="flex items-center justify-between gap-2 pb-2 hairline-b">
                   <div class="flex items-center gap-1.5">
                     <span class="font-bold text-xs text-[#1d1d1f]">${SEM_LABELS[sem]}</span>
@@ -2096,28 +2195,28 @@
                   </div>
                   <div class="flex items-center gap-1.5 text-[11px]">
                     <span class="font-bold text-[#1d1d1f]">${semCred}학점</span>
-                    <span class="px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-700 font-semibold text-[10px]">5등급 ${rel5Cnt}</span>
+                    <span class="px-1.5 py-0.5 rounded-md ${rel5Cnt >= 8 ? 'bg-rose-500/15 text-rose-700' : 'bg-rose-500/8 text-rose-700'} font-semibold text-[10px]">5등급 ${rel5Cnt}</span>
                   </div>
                 </div>
 
                 <div>
                   <div class="text-[10px] font-semibold text-[#86868b] mb-1.5">학교지정 (${fixedList.length})</div>
                   <div class="flex flex-wrap gap-1">
-                    ${fixedList.length ? fixedList.map(c => `<button type="button" onclick="openSubjectModal('${c.name.replace(/'/g,"\'")}')" class="px-2 py-0.5 rounded-lg bg-black/[0.04] hover:bg-black/[0.08] text-[11px] font-medium text-[#424245] transition">${c.name} <span class="text-[#86868b]">${c.credits}</span></button>`).join('') : '<span class="text-[11px] text-[#86868b]">없음</span>'}
+                    ${fixedList.length ? fixedList.map(c => `<button type="button" onclick="openSubjectModal('${c.name.replace(/'/g,"\\'")}')" class="px-2 py-0.5 rounded-lg bg-black/[0.04] hover:bg-black/[0.08] text-[11px] font-medium text-[#424245] transition">${c.name} <span class="text-[#86868b]">${c.credits}</span></button>`).join('') : '<span class="text-[11px] text-[#86868b]">없음</span>'}
                   </div>
                 </div>
 
                 ${reqPickCnt > 0 ? `
-                  <div class="pt-2 hairline-t">
+                  <div class="pt-2.5 hairline-t">
                     <div class="flex items-center justify-between text-[10px] font-semibold mb-1.5">
                       <span class="text-[#0071e3]">학생 선택 (${pickedList.length}/${reqPickCnt})</span>
-                      ${remainCnt > 0 ? `<button type="button" onclick="setActiveSemTab('${sem}')" class="text-amber-700 hover:underline">${remainCnt}과목 더 선택 →</button>` : '<span class="text-emerald-700">완료 ✓</span>'}
+                      ${remainCnt > 0 ? `<button type="button" onclick="setActiveSemTab('${sem}')" class="text-amber-700 hover:underline">${remainCnt}과목 더 선택 →</button>` : '<span class="text-emerald-700">선택 완료 ✓</span>'}
                     </div>
                     <div class="flex flex-wrap gap-1.5">
                       ${pickedList.map(t => {
                         const info = getSubjectInfo(t.name);
                         const ev = evalBadgeInfo(info.eval);
-                        return `<button type="button" onclick="openSubjectModal('${t.name.replace(/'/g,"\'")}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#eef5ff] hover:bg-[#dfeaff] text-[#005bb5] text-[11px] font-semibold transition">${t.name} <span class="text-[9.5px] px-1 rounded ${ev.cls}">${ev.text}</span></button>`;
+                        return `<button type="button" onclick="openSubjectModal('${t.name.replace(/'/g,"\\'")}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#eef5ff] hover:bg-[#dfeaff] text-[#005bb5] text-[11px] font-semibold transition">${t.name} <span class="text-[9.5px] px-1 rounded ${ev.cls}">${ev.text}</span></button>`;
                       }).join('')}
                       ${remainCnt > 0 ? Array.from({ length: Math.min(remainCnt, 4) }).map(() => `<button type="button" onclick="setActiveSemTab('${sem}')" class="px-2.5 py-1 rounded-xl border border-dashed border-black/15 text-[11px] text-[#86868b] hover:border-[#0071e3] hover:text-[#0071e3] transition">+ 선택</button>`).join('') : ''}
                     </div>
@@ -2128,10 +2227,14 @@
           }).join('');
 
           return `
-            <div class="space-y-3">
-              <div class="flex items-baseline justify-between px-1">
-                <span class="text-sm font-bold text-[#1d1d1f]">${yr.title}</span>
-                <span class="text-[11px] text-[#6e6e73]">${yr.sub}</span>
+            <div class="p-3.5 rounded-[20px] bg-gradient-to-b ${yr.accent} border border-white/90 space-y-3">
+              <div class="flex items-center justify-between px-1">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full ${yr.dot}"></span>
+                  <span class="text-sm font-bold text-[#1d1d1f]">${yr.title}</span>
+                  <span class="text-[11px] text-[#6e6e73]">${yr.badge}</span>
+                </div>
+                <span class="text-xs font-bold text-[#1d1d1f] bg-white/80 px-2 py-0.5 rounded-full">${yr.cred}학점</span>
               </div>
               ${semCards}
             </div>
@@ -2140,21 +2243,63 @@
 
         container.innerHTML = `
           <div class="card-surface p-5 sm:p-6 space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 hairline-b">
+            <!-- 헤더 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3.5 hairline-b">
               <div>
-                <h3 class="text-base font-bold text-[#1d1d1f] m-0">3개년 과목 이수 로드맵 · 학습 위계 연결</h3>
-                <p class="text-xs text-[#6e6e73] mt-0.5 mb-0">1학년부터 3학년까지 전체 학기 흐름과 전공 선수·후수 연계 과목을 한눈에 점검하세요.</p>
+                <h3 class="text-[17px] font-bold tracking-tight text-[#1d1d1f] m-0">3개년 이수 로드맵</h3>
+                <p class="text-xs text-[#6e6e73] mt-0.5 mb-0">학년별 학점 흐름과 전공 선수·후수 위계 트랙을 한눈에 점검합니다.</p>
               </div>
-              <button type="button" onclick="printCounselingSheet()" class="px-3.5 py-1.5 rounded-full btn-apple-tint text-xs">상담지로 인쇄</button>
+              <button type="button" onclick="printCounselingSheet()" class="px-3.5 py-1.5 rounded-full btn-apple-primary text-xs">상담지로 인쇄 (PDF)</button>
             </div>
 
-            <div class="soft-strip px-4 py-3">
-              <div class="text-xs font-bold text-[#1d1d1f] mb-1">감지된 학습 위계 연결 (${meaningfulChains.length}개 경로)</div>
-              <div class="divide-y divide-black/[0.05]">${chainsHtml}</div>
+            <!-- 3개년 요약 리본 (3칸 KPI) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="p-3.5 rounded-2xl soft-strip">
+                <div class="text-[11px] font-medium text-[#6e6e73]">3개년 총 이수 학점</div>
+                <div class="flex items-baseline justify-between mt-1">
+                  <span class="text-lg font-bold text-[#1d1d1f]">${val.totalCredits}<span class="text-xs font-medium text-[#86868b] ml-0.5">/ ${targetTotal}</span></span>
+                  <span class="text-[11px] font-semibold ${val.isValid ? 'text-emerald-700' : 'text-amber-700'}">${val.isValid ? '졸업요건 충족' : `보완 ${val.errors.length}건`}</span>
+                </div>
+                <div class="h-1.5 mt-2 rounded-full bg-black/[0.07] overflow-hidden"><div class="h-full bg-[#0071e3] rounded-full" style="width:${Math.min(100, Math.round((val.totalCredits/targetTotal)*100))}%"></div></div>
+              </div>
+
+              <div class="p-3.5 rounded-2xl soft-strip">
+                <div class="text-[11px] font-medium text-[#6e6e73]">희망학과 개설 권장과목 반영</div>
+                <div class="flex items-baseline justify-between mt-1">
+                  <span class="text-lg font-bold text-[#0071e3]">${recPct}%</span>
+                  <span class="text-[11px] font-semibold text-[#424245]">${recTakenCnt} / ${elecRecOffered.length}과목</span>
+                </div>
+                <div class="h-1.5 mt-2 rounded-full bg-black/[0.07] overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${recPct}%"></div></div>
+              </div>
+
+              <div class="p-3.5 rounded-2xl soft-strip">
+                <div class="text-[11px] font-medium text-[#6e6e73]">학년별 교과 학점 분포</div>
+                <div class="flex items-baseline justify-between mt-1 text-xs font-bold text-[#1d1d1f]">
+                  <span>1학년 ${yr1Cred}</span>
+                  <span>2학년 ${yr2Cred}</span>
+                  <span>3학년 ${yr3Cred}</span>
+                </div>
+                <div class="h-1.5 mt-2.5 rounded-full bg-black/[0.07] overflow-hidden flex">
+                  <div class="bg-sky-400 h-full" style="width:${Math.round((yr1Cred/yrSum)*100)}%"></div>
+                  <div class="bg-emerald-400 h-full" style="width:${Math.round((yr2Cred/yrSum)*100)}%"></div>
+                  <div class="bg-indigo-400 h-full" style="width:${Math.round((yr3Cred/yrSum)*100)}%"></div>
+                </div>
+              </div>
             </div>
 
+            <!-- 3열 타임라인 (핵심 메인) -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               ${yearColsHtml}
+            </div>
+
+            <!-- 전공 학습 위계 트랙 -->
+            <div class="pt-4 hairline-t space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-[#1d1d1f]">전공 학습 위계 트랙 (${meaningfulChains.length}개 경로)</span>
+                <span class="text-[11px] text-[#6e6e73]">과목 클릭 시 상세 안내</span>
+              </div>
+              ${tracksHtml}
+              ${nextHintHtml}
             </div>
           </div>
         `;
@@ -2409,12 +2554,14 @@
           `;
         }).join('');
 
-        // 2028 내신 평가유형 밸런스 (학기별 5등급 / 절대 / P/F 분포 + 코칭)
+        // 2028 내신 평가유형 밸런스 (우리 학교 개설 과목 기반 맞춤 코칭 + 시각적 부담도)
         const evalBox = document.getElementById('evalBalanceBox');
+        const burdenPill = document.getElementById('evalBurdenPill');
+        const ratioEl = document.getElementById('evalSummaryRatio');
         if (evalBox) {
           const activeEvalSems = ['2-1', '2-2', '3-1', '3-2'];
-          const heavySems = [];
-          const barRows = activeEvalSems.map(sem => {
+          const takenSetLocal = new Set(val.taken.map(t => t.name));
+          const semStats = activeEvalSems.map(sem => {
             const list = val.taken.filter(t => t.sem === sem);
             let c5 = 0, cAbs = 0, cPf = 0;
             list.forEach(t => {
@@ -2423,28 +2570,89 @@
               else if (ev === 'PF') cPf++;
               else cAbs++;
             });
-            const tot = Math.max(1, c5 + cAbs + cPf);
-            if (c5 >= 8) heavySems.push(`${sem}(${c5}과목)`);
+            // Check actually offered unpicked non-5-grade elective courses in THIS semester!
+            const semAlts = [];
+            (state.school.groups || []).filter(g => g.sem === sem).forEach(g => {
+              (g.courses || []).forEach(c => {
+                const nm = normalizeSubjectName(c.name);
+                const ev = getSubjectInfo(nm).eval;
+                if (ev !== '5등급' && !takenSetLocal.has(nm) && !semAlts.includes(nm)) {
+                  semAlts.push(nm);
+                }
+              });
+            });
+            return { sem, c5, cAbs, cPf, total: c5 + cAbs + cPf, alts: semAlts };
+          });
+
+          const tot5 = semStats.reduce((a, s) => a + s.c5, 0);
+          const totAll = semStats.reduce((a, s) => a + s.total, 0);
+          const pct5 = totAll ? Math.round((tot5 / totAll) * 100) : 0;
+          const electiveCnt = val.taken.filter(t => !t.isFixed).length;
+          const heavyWithAlt = semStats.filter(s => s.c5 >= 7 && s.alts.length > 0);
+          const heavyNoAlt = semStats.filter(s => s.c5 >= 7 && s.alts.length === 0);
+          const activeFilledSems = semStats.filter(s => s.total > 0);
+          const max5 = activeFilledSems.length ? Math.max(...activeFilledSems.map(s => s.c5)) : 0;
+          const min5 = activeFilledSems.length ? Math.min(...activeFilledSems.map(s => s.c5)) : 0;
+
+          if (ratioEl) ratioEl.innerText = totAll ? `2·3학년 5등급 비중 ${pct5}% (총 ${tot5}/${totAll}과목)` : '선택과목을 담으면 자동 분석됩니다';
+          if (burdenPill) {
+            if (electiveCnt < 3) {
+              burdenPill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-black/[0.06] text-[#6e6e73]';
+              burdenPill.innerText = '선택 진행 중';
+            } else if (max5 >= 8 || pct5 >= 82) {
+              burdenPill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700';
+              burdenPill.innerText = '5등급 집중';
+            } else if (pct5 <= 55) {
+              burdenPill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/12 text-sky-700';
+              burdenPill.innerText = '내신 여유';
+            } else {
+              burdenPill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/14 text-emerald-700';
+              burdenPill.innerText = '밸런스 양호';
+            }
+          }
+
+          const barRows = semStats.map(s => {
+            const denom = Math.max(1, s.total);
+            const tag = s.total === 0 ? '' : s.c5 >= 8
+              ? '<span class="text-[9.5px] font-semibold px-1.5 py-0.2 rounded bg-rose-500/12 text-rose-700">집중</span>'
+              : s.c5 <= 4 && s.total >= 5
+              ? '<span class="text-[9.5px] font-semibold px-1.5 py-0.2 rounded bg-sky-500/12 text-sky-700">여유</span>'
+              : '';
             return `
               <div>
-                <div class="flex justify-between text-[11px] mb-1">
-                  <span class="font-semibold text-[#424245]">${sem}학기</span>
-                  <span class="text-[#6e6e73]">5등급 <strong class="${c5 >= 8 ? 'text-rose-600' : 'text-[#1d1d1f]'}">${c5}</strong> · 절대 ${cAbs} · P/F ${cPf}</span>
+                <div class="flex justify-between items-center text-[11px] mb-1">
+                  <span class="font-semibold text-[#1d1d1f] inline-flex items-center gap-1.5">${s.sem}학기 ${tag}</span>
+                  <span class="text-[#6e6e73]">5등급 <strong class="${s.c5 >= 8 ? 'text-rose-600' : 'text-[#1d1d1f]'}">${s.c5}</strong> · 절대 ${s.cAbs} · P/F ${s.cPf}</span>
                 </div>
-                <div class="h-1.5 rounded-full overflow-hidden bg-black/[0.06] flex">
-                  <div class="bg-rose-400 h-full transition-all" style="width:${Math.round((c5/tot)*100)}%"></div>
-                  <div class="bg-emerald-400 h-full transition-all" style="width:${Math.round((cAbs/tot)*100)}%"></div>
-                  <div class="bg-slate-400 h-full transition-all" style="width:${Math.round((cPf/tot)*100)}%"></div>
+                <div class="h-2.5 rounded-full overflow-hidden bg-black/[0.06] flex">
+                  <div class="bg-rose-400 h-full transition-all" style="width:${Math.round((s.c5/denom)*100)}%"></div>
+                  <div class="bg-emerald-400 h-full transition-all" style="width:${Math.round((s.cAbs/denom)*100)}%"></div>
+                  <div class="bg-slate-400 h-full transition-all" style="width:${Math.round((s.cPf/denom)*100)}%"></div>
                 </div>
               </div>
             `;
           }).join('');
-          const electiveCnt = val.taken.filter(t => !t.isFixed).length;
+
+          // 6가지 실제 학교 편제 연동 맞춤 멘트
           let coachHtml = '';
-          if (heavySems.length > 0) {
-            coachHtml = `<div class="mt-2 px-3 py-2 rounded-xl bg-amber-500/10 text-amber-900 text-[11px] leading-snug"><strong>내신 분산 팁:</strong> ${heavySems.join(', ')}에 상대 5등급 과목이 몰려 있습니다. 사회·과학 융합선택(절대 A~E)이나 교양(P/F)을 적절히 섞어 부담을 조절해 보세요.</div>`;
-          } else if (electiveCnt >= 8) {
-            coachHtml = `<div class="mt-2 px-3 py-1.5 rounded-xl bg-emerald-500/8 text-emerald-800 text-[11px]">학기별 상대 5등급과 절대평가·P/F 비중이 균형 있게 배분되었습니다.</div>`;
+          if (electiveCnt < 3) {
+            coachHtml = `<div class="mt-1 px-3 py-2 rounded-xl bg-white/80 text-[#6e6e73] text-[11px] leading-snug">선택과목을 채우면 <strong>우리 학교 편제표에 실제 개설된 대체 과목</strong>을 기준으로 내신 분산 코칭을 제공합니다.</div>`;
+          } else if (heavyWithAlt.length > 0) {
+            const top = heavyWithAlt[0];
+            const exList = top.alts.slice(0, 3).join(', ');
+            coachHtml = `<div class="mt-1 px-3 py-2 rounded-xl bg-amber-500/12 text-amber-900 text-[11px] leading-snug"><strong>내신 분산 제안 (${top.sem}학기):</strong> 상대 5등급이 ${top.c5}과목으로 집중되어 있습니다. 이 학기 선택군에 개설된 절대·P/F 과목(<strong>${exList}</strong>${top.alts.length > 3 ? ' 등' : ''})을 1~2개 섞으면 부담을 줄일 수 있습니다.</div>`;
+          } else if (heavyNoAlt.length > 0) {
+            const semNames = heavyNoAlt.map(s => `${s.sem}(${s.c5}과목)`).join(', ');
+            coachHtml = `<div class="mt-1 px-3 py-2 rounded-xl bg-[#0071e3]/10 text-[#005bb5] text-[11px] leading-snug"><strong>편제 구조 안내:</strong> ${semNames}는 우리 학교 선택군에 대체 가능한 절대·P/F 과목이 없어 5등급 비중이 높습니다. 희망학과 핵심 권장과목 중심으로 학습 우선순위를 배분하세요.</div>`;
+          } else if (activeFilledSems.length >= 2 && (max5 - min5) >= 3) {
+            const hi = activeFilledSems.reduce((a, b) => b.c5 > a.c5 ? b : a);
+            const lo = activeFilledSems.reduce((a, b) => b.c5 < a.c5 ? b : a);
+            coachHtml = `<div class="mt-1 px-3 py-2 rounded-xl bg-amber-500/10 text-amber-900 text-[11px] leading-snug"><strong>학기 간 편차 참고:</strong> ${hi.sem}(5등급 ${hi.c5}과목)과 ${lo.sem}(${lo.c5}과목)의 부담 차이가 큽니다. 두 학기에 모두 열리는 과목이 있다면 시기를 조절해 균형을 맞춰 보세요.</div>`;
+          } else if (pct5 <= 55 && electiveCnt >= 8) {
+            coachHtml = `<div class="mt-1 px-3 py-2 rounded-xl bg-sky-500/10 text-sky-900 text-[11px] leading-snug"><strong>여유로운 내신 구성:</strong> 절대·P/F 비중이 높아 내신 관리가 수월합니다. 다만 희망학과 권장 5등급(일반·진로) 핵심 과목이 빠지지 않았는지 위 교집합에서 한 번 더 점검하세요.</div>`;
+          } else {
+            const avg5 = activeFilledSems.length ? (tot5 / activeFilledSems.length).toFixed(1) : '0';
+            coachHtml = `<div class="mt-1 px-3 py-2 rounded-xl bg-emerald-500/10 text-emerald-800 text-[11px] leading-snug"><strong>균형 잡힌 설계:</strong> 2·3학년 학기당 평균 5등급 ${avg5}과목으로, 상대평가와 절대·P/F 과목이 안정적으로 배분되었습니다.</div>`;
           }
           evalBox.innerHTML = barRows + coachHtml;
         }
@@ -3490,13 +3698,43 @@ function doGet(e) {
         e.target.value = '';
       };
 
+      function extractClassLabel(numStr) {
+        const s = String(numStr || '').trim();
+        let m = s.match(/^(\d)0?(\d{1,2})\d{2}$/);
+        if (m) return `${m[1]}-${parseInt(m[2], 10)}반`;
+        m = s.match(/^(\d)\s*[-학년.\s]+\s*(\d{1,2})/);
+        if (m) return `${m[1]}-${parseInt(m[2], 10)}반`;
+        return '기타';
+      }
+
       window.setAggSemFilter = function (sem) {
         state.aggSemFilter = sem;
+        if (sem !== 'all') state.aggHoursSem = sem;
         document.querySelectorAll('#aggSemFilterBtns button').forEach(btn => {
           btn.className = btn.dataset.sem === sem
-            ? 'px-3 py-1 rounded-full text-xs font-semibold bg-[#1d1d1f] text-white'
-            : 'px-3 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]';
+            ? 'px-2.5 py-1 rounded-full text-xs font-semibold bg-[#1d1d1f] text-white'
+            : 'px-2.5 py-1 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]';
         });
+        renderAggregateView();
+      };
+
+      window.setAggHoursSem = function (sem) {
+        state.aggHoursSem = sem;
+        renderAggregateView();
+      };
+
+      window.setAggClassFilter = function (cls) {
+        state.aggClassFilter = cls;
+        renderAggregateView();
+      };
+
+      window.toggleAggSortMode = function () {
+        state.aggSortMode = state.aggSortMode === 'errors_first' ? 'num_asc' : 'errors_first';
+        renderAggregateView();
+      };
+
+      window.toggleAggErrorsOnly = function () {
+        state.aggErrorsOnly = !state.aggErrorsOnly;
         renderAggregateView();
       };
 
@@ -3633,13 +3871,22 @@ function doGet(e) {
               }
             }
           });
-          const stuMissing = new Set();
+          const stuMissing = new Map();
           (stu.majors || []).forEach(mn => {
             const mObj = MAJOR_BY_NAME[mn];
             if (!mObj) return;
-            mObj.recs.forEach(r => { if (!r.startsWith('제2외국어') && !offeredMap[r]) stuMissing.add(r); });
+            mObj.recs.forEach(r => {
+              if (!r.startsWith('제2외국어') && !offeredMap[r]) {
+                if (!stuMissing.has(r)) stuMissing.set(r, new Set());
+                stuMissing.get(r).add(mn);
+              }
+            });
           });
-          stuMissing.forEach(r => { missingDemand[r] = (missingDemand[r] || 0) + 1; });
+          stuMissing.forEach((mSet, r) => {
+            if (!missingDemand[r]) missingDemand[r] = { count: 0, majors: new Set() };
+            missingDemand[r].count++;
+            mSet.forEach(mn => missingDemand[r].majors.add(mn));
+          });
           return { stu, idx, v };
         });
 
@@ -3658,7 +3905,7 @@ function doGet(e) {
         const { demand, missingDemand, coSelectMap, validCount, studentRows } = computeAggregateStats();
 
         const lowDemandCnt = Object.values(demand).filter(d => d.count > 0 && d.count <= lowLimit).length;
-        const missingArr = Object.entries(missingDemand).sort((a, b) => b[1] - a[1]);
+        const missingArr = Object.entries(missingDemand).map(([name, obj]) => [name, obj.count, [...obj.majors]]).sort((a, b) => b[1] - a[1]);
 
         document.getElementById('aggTotalStudents').innerText = `${subs.length}명`;
         document.getElementById('aggPassRate').innerText = `${subs.length ? Math.round((validCount / subs.length) * 100) : 0}%`;
@@ -3681,7 +3928,7 @@ function doGet(e) {
             <div class="py-3">
               <div class="flex items-center justify-between text-xs mb-1.5">
                 <div class="flex items-center gap-2 font-semibold text-[#1d1d1f]">
-                  <span class="px-2 py-0.5 rounded-md bg-black/[0.05] text-[#424245] font-mono text-[10px]">${d.sem}</span>
+                  <span class="px-2 py-0.5 rounded-md ${(d.sem === '2-1' || d.sem === '2-2') ? 'bg-[#0071e3]/10 text-[#005bb5]' : 'bg-black/[0.05] text-[#6e6e73]'} font-mono text-[10px]">${d.sem}${(d.sem === '3-1' || d.sem === '3-2') ? ' 예비' : ''}</span>
                   <button onclick="openSubjectModal('${d.name}')" class="hover:text-[#0071e3] hover:underline font-bold">${d.name}</button>
                   <span class="text-[11px] font-normal text-[#86868b]">${info.group}</span>
                   ${isLow ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/14 text-amber-800">소수선택</span>' : ''}
@@ -3697,10 +3944,30 @@ function doGet(e) {
           `;
         }).join('');
 
-        // 교과(군)별 필요 총 시수 산출 (현재 학기 필터 기준)
+        // 교과(군)별 1개 학기 주당 필요 시수 산출 (차년도 2학년 vs 2년 후 3학년 예비 엄밀 분리)
+        const hSem = state.aggHoursSem || '2-1';
+        const isNextYear = hSem === '2-1' || hSem === '2-2';
+        document.querySelectorAll('#aggHoursSemBtns button').forEach(btn => {
+          const active = btn.dataset.hsem === hSem;
+          btn.className = active
+            ? 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1d1d1f] text-white'
+            : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/[0.05] text-[#424245] hover:bg-black/[0.09]';
+        });
+        const hBanner = document.getElementById('aggHoursContextBanner');
+        if (hBanner) {
+          if (isNextYear) {
+            hBanner.className = 'mb-3 px-3 py-2 rounded-xl bg-emerald-500/10 text-emerald-900 text-[11px] font-medium';
+            hBanner.innerHTML = `<strong>차년도 확정 배정 기준 (${SEM_LABELS[hSem]}):</strong> 현재 1학년이 내년에 바로 수강할 학기의 주당 필요 시수입니다.`;
+          } else {
+            hBanner.className = 'mb-3 px-3 py-2 rounded-xl bg-amber-500/10 text-amber-900 text-[11px] font-medium';
+            hBanner.innerHTML = `<strong>2년 후 중장기 예비 수요 (${SEM_LABELS[hSem]}):</strong> 내후년 수강 예정 과목의 예비 주당 시수이며, 2학년 말 본조사에서 최종 확정됩니다.`;
+          }
+        }
+
+        const semDemandForHours = Object.values(demand).filter(d => d.sem === hSem);
         const deptHours = {};
         let grandHours = 0;
-        allDemandArr.forEach(d => {
+        semDemandForHours.forEach(d => {
           if (d.count <= 0) return;
           const sec = Math.ceil(d.count / classSize);
           const hrs = sec * (d.credits || 3);
@@ -3713,7 +3980,12 @@ function doGet(e) {
         });
         const deptArr = Object.values(deptHours).sort((a, b) => b.hours - a.hours);
         const hrsPill = document.getElementById('aggTotalHoursPill');
-        if (hrsPill) hrsPill.innerText = `${state.aggSemFilter === 'all' ? '전체' : state.aggSemFilter} 총 ${grandHours}시수`;
+        if (hrsPill) {
+          hrsPill.className = isNextYear
+            ? 'text-[11px] font-bold text-[#0f766e] bg-emerald-500/12 px-2.5 py-0.5 rounded-full'
+            : 'text-[11px] font-bold text-amber-800 bg-amber-500/14 px-2.5 py-0.5 rounded-full';
+          hrsPill.innerText = `${hSem} 주당 ${grandHours}시수`;
+        }
         const deptBox = document.getElementById('aggDeptHoursBox');
         if (deptBox) {
           deptBox.innerHTML = deptArr.length ? deptArr.map(dh => {
@@ -3725,11 +3997,11 @@ function doGet(e) {
                   <div class="text-[10px] text-[#6e6e73] mt-1">${dh.subjects}과목 · ${dh.sections}개 반</div>
                 </div>
                 <div class="text-right shrink-0">
-                  <div class="text-sm font-bold text-[#1d1d1f]">${dh.hours}<span class="text-[10px] font-medium text-[#6e6e73] ml-0.5">시수</span></div>
+                  <div class="text-sm font-bold text-[#1d1d1f]">${dh.hours}<span class="text-[10px] font-medium text-[#6e6e73] ml-0.5">시수/주</span></div>
                 </div>
               </div>
             `;
-          }).join('') : '<div class="col-span-2 text-[#86868b] py-2">표시할 시수 데이터가 없습니다.</div>';
+          }).join('') : '<div class="col-span-2 text-[#86868b] py-2">이 학기에 선택된 과목이 없습니다.</div>';
         }
 
         // 과목 동시선택(이동수업 충돌 주의) Top 8
@@ -3760,25 +4032,85 @@ function doGet(e) {
           }).join('') : '<div class="col-span-2 text-[#86868b] py-2">동시선택 분석 데이터가 부족합니다.</div>';
         }
 
+        // 미개설 진로 권장과목 (관련 희망학과 근거 포함)
         const maxMiss = Math.max(1, ...(missingArr.map(x => x[1])));
-        document.getElementById('aggMissingChart').innerHTML = missingArr.slice(0, 10).map(([name, cnt]) => `
-          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl soft-strip">
-            <button onclick="openSubjectModal('${name}')" class="font-semibold text-[#1d1d1f] hover:text-[#0071e3] hover:underline text-left">${name}</button>
-            <div class="flex items-center gap-2 shrink-0">
-              <div class="w-20 h-1.5 bg-black/[0.07] rounded-full overflow-hidden"><div class="h-full bg-[#0071e3] rounded-full" style="width:${Math.round((cnt/maxMiss)*100)}%"></div></div>
-              <span class="font-semibold text-[#0071e3] w-9 text-right">${cnt}명</span>
+        document.getElementById('aggMissingChart').innerHTML = missingArr.slice(0, 10).map(([name, cnt, majList]) => {
+          const majPreview = majList.slice(0, 2).join('·') + (majList.length > 2 ? ` 외 ${majList.length - 2}` : '');
+          return `
+            <div class="px-3 py-2.5 rounded-xl soft-strip">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <button onclick="openSubjectModal('${name}')" class="font-bold text-[#1d1d1f] hover:text-[#0071e3] hover:underline text-left">${name}</button>
+                  <div class="text-[10.5px] text-[#6e6e73] truncate">${majPreview} 희망</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <div class="w-16 h-1.5 bg-black/[0.07] rounded-full overflow-hidden"><div class="h-full bg-[#0071e3] rounded-full" style="width:${Math.round((cnt/maxMiss)*100)}%"></div></div>
+                  <span class="font-bold text-[#0071e3] w-9 text-right">${cnt}명</span>
+                </div>
+              </div>
             </div>
-          </div>
-        `).join('') || `<div class="text-[#86868b]">미개설 수요 과목이 없습니다.</div>`;
+          `;
+        }).join('') || `<div class="text-[#86868b]">학생 희망학과 권장과목이 모두 우리 학교에 개설되어 있습니다.</div>`;
 
-        document.getElementById('aggStudentTableBody').innerHTML = studentRows.map(({ stu, idx, v }) => `
-          <tr class="border-b border-slate-100 hover:bg-slate-50">
-            <td class="p-2 font-bold text-[#1d1d1f]">${stu.num} ${stu.name}</td>
-            <td class="p-2 text-[#6e6e73]">${(stu.majors || []).slice(0, 2).join(' · ')}</td>
-            <td class="p-2 text-center">${v.isValid ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[10px]">통과</span>' : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[10px]">오류 ${v.errors.length}</span>`}</td>
-            <td class="p-2 text-right"><button onclick="loadSubmissionToStudentView(${idx})" class="text-[#0071e3] hover:text-[#005bb5] font-bold underline">불러오기</button></td>
-          </tr>
-        `).join('');
+        // 제출 학생별 설계 · 오류 현황 (반별 필터 + 오류 우선 정렬 + 오류만 보기)
+        const classSet = [...new Set(studentRows.map(r => extractClassLabel(r.stu.num)))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
+        const clsSel = document.getElementById('aggClassFilterSel');
+        if (clsSel) {
+          if (state.aggClassFilter !== 'all' && !classSet.includes(state.aggClassFilter)) state.aggClassFilter = 'all';
+          clsSel.innerHTML = `<option value="all">전체 반 (${studentRows.length}명)</option>` + classSet.map(cl => {
+            const cnt = studentRows.filter(r => extractClassLabel(r.stu.num) === cl).length;
+            const errC = studentRows.filter(r => extractClassLabel(r.stu.num) === cl && !r.v.isValid).length;
+            return `<option value="${cl}" ${state.aggClassFilter === cl ? 'selected' : ''}>${cl} (${cnt}명${errC ? ` · 오류 ${errC}` : ''})</option>`;
+          }).join('');
+        }
+
+        const totalErrInClass = studentRows.filter(r => (state.aggClassFilter === 'all' || extractClassLabel(r.stu.num) === state.aggClassFilter) && !r.v.isValid).length;
+        const sortBtn = document.getElementById('aggSortModeBtn');
+        if (sortBtn) {
+          sortBtn.innerText = state.aggSortMode === 'errors_first' ? '오류 우선 정렬' : '학번순 정렬';
+          sortBtn.className = state.aggSortMode === 'errors_first'
+            ? 'px-2.5 py-1.5 rounded-xl bg-[#1d1d1f] text-white text-[11px] font-semibold transition'
+            : 'px-2.5 py-1.5 rounded-xl bg-black/[0.05] hover:bg-black/[0.09] text-[#424245] text-[11px] font-semibold transition';
+        }
+        const errBtn = document.getElementById('aggErrorsOnlyBtn');
+        if (errBtn) {
+          errBtn.innerText = `오류만 보기 (${totalErrInClass}명)`;
+          errBtn.className = state.aggErrorsOnly
+            ? 'px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-[11px] font-semibold transition'
+            : 'px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/16 text-rose-700 text-[11px] font-semibold transition';
+        }
+
+        let filteredStudents = studentRows.filter(r => state.aggClassFilter === 'all' || extractClassLabel(r.stu.num) === state.aggClassFilter);
+        if (state.aggErrorsOnly) filteredStudents = filteredStudents.filter(r => !r.v.isValid);
+        filteredStudents = [...filteredStudents].sort((a, b) => {
+          if (state.aggSortMode === 'errors_first') {
+            const diff = b.v.errors.length - a.v.errors.length;
+            if (diff !== 0) return diff;
+          }
+          return String(a.stu.num || '').localeCompare(String(b.stu.num || ''), 'ko', { numeric: true });
+        });
+
+        const cntTag = document.getElementById('aggStudentCountTag');
+        if (cntTag) cntTag.innerText = `표시 ${filteredStudents.length}명 / 전체 ${studentRows.length}명`;
+
+        document.getElementById('aggStudentTableBody').innerHTML = filteredStudents.length ? filteredStudents.map(({ stu, idx, v }) => {
+          const cl = extractClassLabel(stu.num);
+          const firstErr = v.errors[0] || '';
+          return `
+            <tr class="${v.isValid ? 'hover:bg-slate-50/70' : 'bg-rose-50/45 hover:bg-rose-50/80'}">
+              <td class="py-2.5 pr-2 align-top">
+                <div class="font-bold text-[#1d1d1f]">${stu.num} ${stu.name}</div>
+                <div class="text-[10px] text-[#86868b]">${cl}</div>
+              </td>
+              <td class="py-2.5 px-2 align-top">
+                <div class="text-[#424245]">${(stu.majors || []).slice(0, 2).join(' · ') || '-'}</div>
+                ${firstErr ? `<div class="text-[10.5px] text-rose-600 font-medium mt-0.5 leading-snug" title="${v.errors.join(' / ')}">${firstErr}</div>` : ''}
+              </td>
+              <td class="py-2.5 px-2 text-center align-top">${v.isValid ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[10px]">통과</span>' : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[10px]" title="${v.errors.join(' / ')}">오류 ${v.errors.length}</span>`}</td>
+              <td class="py-2.5 pl-2 text-right align-top"><button onclick="loadSubmissionToStudentView(${idx})" class="text-[#0071e3] hover:text-[#005bb5] font-semibold underline">불러오기</button></td>
+            </tr>
+          `;
+        }).join('') : `<tr><td colspan="4" class="py-6 text-center text-[#86868b]">조건에 해당하는 학생이 없습니다.</td></tr>`;
       }
 
       window.loadSubmissionToStudentView = function (idx) {
@@ -3868,15 +4200,16 @@ function doGet(e) {
         const lowLimit = Math.max(1, Number(document.getElementById('lowDemandInput')?.value) || 4);
         const { demand } = computeAggregateStats();
         const arr = Object.values(demand).sort((a, b) => a.sem.localeCompare(b.sem) || b.count - a.count);
-        const header = ['학교명', '학기', '교과(군)', '과목명', '과목유형', '평가방식', '운영학점', '희망인원', `예상분반(${classSize}명기준)`, '필요시수(분반x학점)', '비고'];
+        const header = ['학교명', '학기', '수요구분', '교과(군)', '과목명', '과목유형', '평가방식', '운영학점', '희망인원', `예상분반(${classSize}명기준)`, '학기주당필요시수(분반x학점)', '비고'];
         const rows = arr.map(d => {
           const info = getSubjectInfo(d.name);
           const ev = evalBadgeInfo(info.eval);
           const cr = d.credits || 3;
           const sec = d.count === 0 ? 0 : Math.ceil(d.count / classSize);
           const hrs = sec * cr;
+          const phase = (d.sem === '2-1' || d.sem === '2-2') ? '차년도(확정배정)' : '2년후(예비수요)';
           const note = d.count > 0 && d.count <= lowLimit ? '소수선택(폐강주의)' : '';
-          return [`"${state.school.schoolName}"`, `"${d.sem}"`, `"${info.group}"`, `"${d.name}"`, `"${info.type}"`, `"${ev.text}"`, cr, d.count, sec, hrs, `"${note}"`].join(',');
+          return [`"${state.school.schoolName}"`, `"${d.sem}"`, `"${phase}"`, `"${info.group}"`, `"${d.name}"`, `"${info.type}"`, `"${ev.text}"`, cr, d.count, sec, hrs, `"${note}"`].join(',');
         });
         const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
