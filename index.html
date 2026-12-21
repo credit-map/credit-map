@@ -898,6 +898,38 @@
             <p class="text-[11px] text-[#6e6e73] mb-3.5">해당 학기에서 학생들이 가장 많이 함께 선택한 과목 쌍입니다. 특히 양쪽 모두 <strong>1개 반(단일 분반)</strong>인 조합은 같은 이동수업 블록(조)에 배치하면 시간표 충돌이 발생합니다.</p>
             <div id="aggCoSelectBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
           </div>
+
+          <!-- 제출 학생별 설계 · 오류 현황 (반별 필터 + 오류 우선 정렬 + 오류만 보기) -->
+          <div class="card-surface p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">제출 학생별 설계 · 오류 현황</h3>
+              <span id="aggStudentCountTag" class="text-[11px] font-semibold text-[#6e6e73]"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 mb-3">
+              <select id="aggClassFilterSel" onchange="setAggClassFilter(this.value)" class="px-2.5 py-1.5 apple-input text-xs font-semibold text-[#1d1d1f]">
+                <option value="all">전체 반</option>
+              </select>
+              <button type="button" id="aggSortModeBtn" onclick="toggleAggSortMode()" class="px-2.5 py-1.5 rounded-xl bg-[#1d1d1f] text-white text-[11px] font-semibold transition">
+                오류 우선 정렬
+              </button>
+              <button type="button" id="aggErrorsOnlyBtn" onclick="toggleAggErrorsOnly()" class="px-2.5 py-1.5 rounded-xl bg-black/[0.05] hover:bg-black/[0.09] text-[#424245] text-[11px] font-semibold transition">
+                오류만 보기
+              </button>
+            </div>
+            <div class="max-h-[420px] overflow-y-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="sticky top-0 bg-white/95 backdrop-blur">
+                  <tr class="text-[#6e6e73] border-b border-black/[0.08]">
+                    <th class="py-2 pr-2 font-semibold">학번·성명</th>
+                    <th class="py-2 px-2 font-semibold">희망학과</th>
+                    <th class="py-2 px-2 text-center font-semibold">상태</th>
+                    <th class="py-2 pl-2 text-right font-semibold">조회</th>
+                  </tr>
+                </thead>
+                <tbody id="aggStudentTableBody" class="divide-y divide-black/[0.05]"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <div class="lg:col-span-5 flex flex-col gap-5">
@@ -940,38 +972,6 @@
               학생이 직접 신청한 과목이 아니라, 학생들이 입력한 <strong>희망학과(1~3지망)</strong>에서 대학 진학 시 이수를 권장하지만 <strong>현재 우리 학교 편제표에 개설되지 않은 과목</strong>을 자동 집계했습니다. 공동교육과정·온라인학교 개설 수요 근거로 활용하세요.
             </div>
             <div id="aggMissingChart" class="space-y-2 text-xs"></div>
-          </div>
-
-          <!-- 제출 학생별 설계 · 오류 현황 (반별 필터 + 오류 우선 정렬 + 오류만 보기) -->
-          <div class="card-surface p-6">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">제출 학생별 설계 · 오류 현황</h3>
-              <span id="aggStudentCountTag" class="text-[11px] font-semibold text-[#6e6e73]"></span>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5 mb-3">
-              <select id="aggClassFilterSel" onchange="setAggClassFilter(this.value)" class="px-2.5 py-1.5 apple-input text-xs font-semibold text-[#1d1d1f]">
-                <option value="all">전체 반</option>
-              </select>
-              <button type="button" id="aggSortModeBtn" onclick="toggleAggSortMode()" class="px-2.5 py-1.5 rounded-xl bg-[#1d1d1f] text-white text-[11px] font-semibold transition">
-                오류 우선 정렬
-              </button>
-              <button type="button" id="aggErrorsOnlyBtn" onclick="toggleAggErrorsOnly()" class="px-2.5 py-1.5 rounded-xl bg-black/[0.05] hover:bg-black/[0.09] text-[#424245] text-[11px] font-semibold transition">
-                오류만 보기
-              </button>
-            </div>
-            <div class="max-h-[380px] overflow-y-auto">
-              <table class="w-full text-xs text-left border-collapse">
-                <thead class="sticky top-0 bg-white/95 backdrop-blur">
-                  <tr class="text-[#6e6e73] border-b border-black/[0.08]">
-                    <th class="py-2 pr-2 font-semibold">학번·성명</th>
-                    <th class="py-2 px-2 font-semibold">희망학과</th>
-                    <th class="py-2 px-2 text-center font-semibold">상태</th>
-                    <th class="py-2 pl-2 text-right font-semibold">조회</th>
-                  </tr>
-                </thead>
-                <tbody id="aggStudentTableBody" class="divide-y divide-black/[0.05]"></tbody>
-              </table>
-            </div>
           </div>
         </div>
       </div>
@@ -1093,7 +1093,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
               <div class="flex items-center gap-2 flex-wrap">
                 <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">학급(원반) 편성 기준과목 추천</h3>
-                <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/[0.12] text-emerald-800">이동수업 최소화 분석</span>
+                <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/[0.12] text-emerald-800">1·2학기 연간 고정 기준</span>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
                 <label class="text-[11px] font-semibold text-[#1d1d1f] flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/[0.04]" title="학급 수를 변경하면 원반 편성 초안과 1번 탭 학교지정 시수가 함께 연동됩니다">
@@ -1104,7 +1104,7 @@
               </div>
             </div>
             <p class="text-[11px] text-[#6e6e73] leading-relaxed mb-4">
-              실제 학교에서 2·3학년 <strong>원반(학급)</strong>을 편성할 때 <strong>예술(음악·미술) · 제2외국어 · 탐구 · 기초 · 핵심 이동블록</strong> 중 어떤 기준으로 반을 나누어야 이동수업이 가장 적고 학급 인원이 균형 잡히는지 자동 비교합니다.
+              실제 학교에서 원반(학급)은 1년 동안 바뀌지 않으므로, <strong>해당 학년 1·2학기를 통합</strong>해 <strong>예술(음악·미술) · 제2외국어 · 탐구 · 기초 · 1학기 핵심블록</strong> 중 어떤 기준으로 반을 편성해야 <strong>1·2학기 연간 이동수업</strong>이 가장 적고 학급 인원이 균형 잡히는지 자동 비교합니다.
             </p>
             <div id="homeroomAnchorGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs"></div>
           </div>
@@ -5765,26 +5765,54 @@ function doGet(e) {
         return computeDetailedBlockAllocation(sem, blockDefs, tiers, countsByTier, assign, slots, stuList, classSize);
       }
 
-      // -------------------- 실제 학교 현장형: 학급(원반) 편성 기준과목 추천 엔진 --------------------
+      // -------------------- 실제 학교 현장형: 1·2학기 연간 고정 학급(원반) 편성 기준과목 추천 엔진 --------------------
+      function getGradeSemPair(sem) {
+        const g = String(sem || '2-1')[0];
+        if (g === '3') return { grade: '3', sem1: '3-1', sem2: '3-2' };
+        if (g === '1') return { grade: '1', sem1: '1-1', sem2: '1-2' };
+        return { grade: '2', sem1: '2-1', sem2: '2-2' };
+      }
+
+      function getLangFamilyLabel(name) {
+        const n = normalizeSubjectName(name);
+        if (n.includes('중국')) return '중국어 계열';
+        if (n.includes('일본')) return '일본어 계열';
+        if (n.includes('독일')) return '독일어 계열';
+        if (n.includes('프랑스')) return '프랑스어 계열';
+        if (n.includes('스페인')) return '스페인어 계열';
+        if (n.includes('러시아')) return '러시아어 계열';
+        if (n.includes('아랍')) return '아랍어 계열';
+        if (n.includes('베트남')) return '베트남어 계열';
+        if (n.includes('한문') || n.includes('한자')) return '한문 계열';
+        return n;
+      }
+
+      function getArtFamilyLabel(name) {
+        const n = normalizeSubjectName(name);
+        if (n.includes('음악')) return '음악 계열';
+        if (n.includes('미술')) return '미술 계열';
+        if (n.includes('연극')) return '연극 계열';
+        return n;
+      }
+
       function packClustersIntoHomerooms(clusters, uncoveredStudents, gradeClasses) {
-        // clusters: [{ label, course, credits, students: [sa, ...] }]
+        // clusters: [{ label, students: [{ stu, idx, courses1, courses2, subKey }, ...] }]
         const totalStudents = clusters.reduce((a, c) => a + c.students.length, 0) + uncoveredStudents.length;
         if (totalStudents === 0) return [];
         const nRooms = Math.max(1, Math.min(gradeClasses, totalStudents));
-        const targetSize = totalStudents / nRooms;
 
-        // Build ordered student list grouped by anchor label so identical-anchor students stay together in the same homeroom!
-        const sortedClusters = [...clusters].sort((a, b) => b.students.length - a.students.length || a.label.localeCompare(b.label, 'ko'));
-        const ordered = [];
-        sortedClusters.forEach(cl => {
-          cl.students.forEach(sa => ordered.push({ sa, anchor: cl.label, credits: cl.credits, isCovered: true }));
-        });
-        uncoveredStudents.forEach(sa => ordered.push({ sa, anchor: '미선택(혼합)', credits: 0, isCovered: false }));
+        // Sort inside each cluster by 2nd-semester subKey so students sharing BOTH sem1 & sem2 stay in the same homeroom!
+        const sortedClusters = [...clusters]
+          .map(cl => ({
+            ...cl,
+            students: [...cl.students].sort((a, b) => String(a.subKey || '').localeCompare(String(b.subKey || ''), 'ko') || String(a.stu.num || '').localeCompare(String(b.stu.num || ''), 'ko', { numeric: true }))
+          }))
+          .sort((a, b) => b.students.length - a.students.length || a.label.localeCompare(b.label, 'ko'));
 
-        // Allocate homeroom counts proportionally when #clusters <= nRooms, else pack smoothly by targetSize
         const rooms = Array.from({ length: nRooms }, (_, i) => ({ roomNo: i + 1, items: [] }));
+
         if (sortedClusters.length > 0 && sortedClusters.length <= nRooms && uncoveredStudents.length === 0) {
-          // Exact proportional apportionment (largest remainder) -> 100% pure single-subject homerooms!
+          // Exact proportional apportionment (largest remainder) + contiguous slicing to preserve sem2 cohesion!
           const quotas = sortedClusters.map(cl => {
             const raw = (cl.students.length / totalStudents) * nRooms;
             const base = Math.max(1, Math.floor(raw));
@@ -5803,14 +5831,25 @@ function doGet(e) {
           let rCursor = 0;
           quotas.forEach(q => {
             const k = q.base;
-            q.cl.students.forEach((sa, idx) => {
-              const targetR = rCursor + (idx % k);
-              rooms[targetR].items.push({ sa, anchor: q.cl.label, credits: q.cl.credits, isCovered: true });
-            });
+            let sCur = 0;
+            for (let j = 0; j < k; j++) {
+              const take = Math.ceil((q.cl.students.length - sCur) / (k - j));
+              const slice = q.cl.students.slice(sCur, sCur + take);
+              slice.forEach(st => rooms[rCursor + j].items.push({ ...st, anchor: q.cl.label, isCovered: true }));
+              sCur += take;
+            }
             rCursor += k;
           });
         } else {
-          // Balanced sequential packing preserving cluster contiguity
+          // Contiguous balanced packing keeping cluster + sem2-subKey students grouped together
+          const ordered = [];
+          sortedClusters.forEach(cl => {
+            cl.students.forEach(st => ordered.push({ ...st, anchor: cl.label, isCovered: true }));
+          });
+          [...uncoveredStudents]
+            .sort((a, b) => String(a.subKey || '').localeCompare(String(b.subKey || ''), 'ko'))
+            .forEach(st => ordered.push({ ...st, anchor: '미선택(혼합)', isCovered: false }));
+
           let cursor = 0;
           for (let r = 0; r < nRooms; r++) {
             const remainRooms = nRooms - r;
@@ -5821,7 +5860,6 @@ function doGet(e) {
           }
         }
 
-        // Summarize each homeroom
         return rooms.filter(r => r.items.length > 0).map(r => {
           const freq = {};
           let coveredCnt = 0;
@@ -5833,144 +5871,173 @@ function doGet(e) {
           const dominantLabel = topEntries[0] ? topEntries[0][0] : '혼합';
           const dominantCnt = topEntries[0] ? topEntries[0][1] : 0;
           const isPure = topEntries.length === 1 && dominantLabel !== '미선택(혼합)';
-          const summary = topEntries.slice(0, 2).map(([k, v]) => `${k}(${v})`).join('·') + (topEntries.length > 2 ? ` 외` : '');
+          const summary = topEntries.slice(0, 2).map(([k, v]) => `${k}(${v})`).join('·') + (topEntries.length > 2 ? ' 외' : '');
           return { roomNo: r.roomNo, items: r.items, size: r.items.length, dominantLabel, dominantCnt, isPure, summary, coveredCnt };
         });
       }
 
-      function evaluateAnchorStrategy(id, title, badge, desc, clusters, uncovered, alloc, gradeClasses, noteBuilder) {
-        const totalStu = alloc.studentAllocations.length;
+      function evaluateAnnualAnchorStrategy(id, title, badge, desc, clusters, uncovered, gradeStuList, credLookup, gradeClasses, sem1, sem2, noteBuilder) {
+        const totalStu = gradeStuList.length;
         if (totalStu === 0) return null;
         const coveredCnt = totalStu - uncovered.length;
         const coveragePct = Math.round((coveredCnt / totalStu) * 100);
         const rooms = packClustersIntoHomerooms(clusters, uncovered, gradeClasses);
 
-        // Compute realistic homeroom-stay hours (이동수업 절감 시수) & purity
-        let totalElecStuHours = 0;
-        let savedStuHours = 0;
-        let pureRoomCount = 0;
-        const roomSizes = rooms.map(r => r.size);
-
-        rooms.forEach(r => {
-          if (r.isPure) pureRoomCount++;
-          // Dominant subject(s) in this homeroom that >=75% of students share -> can be taught in homeroom with minimal/zero movement
-          const subjCnt = {};
-          const subjCred = {};
-          r.items.forEach(it => {
-            it.sa.courses.forEach(cn => {
-              subjCnt[cn] = (subjCnt[cn] || 0) + 1;
-              const sl = it.sa.courseToSlot[cn];
-              subjCred[cn] = (sl && sl.credits) || getSubjectInfo(cn).credits || 3;
-              totalElecStuHours += subjCred[cn];
+        // Compute homeroom-fixed movement savings independently for sem1 AND sem2 (same fixed homerooms all year!)
+        // A subject can be held in the homeroom (minimal/zero movement) when >= 70% of students in that room take it.
+        const evalSemSavings = (courseKey, semCode) => {
+          let totHrs = 0, savedHrs = 0;
+          rooms.forEach(r => {
+            const sz = Math.max(1, r.size);
+            const subjCnt = {};
+            r.items.forEach(it => {
+              (it[courseKey] || []).forEach(cn => {
+                subjCnt[cn] = (subjCnt[cn] || 0) + 1;
+                totHrs += credLookup(semCode, cn);
+              });
+            });
+            Object.entries(subjCnt).forEach(([cn, cnt]) => {
+              if (cnt / sz >= 0.70) {
+                savedHrs += cnt * credLookup(semCode, cn);
+              }
             });
           });
-          // Count hours saved by the homeroom's primary anchor subject (exact match with room's dominant anchor or pure block)
-          r.items.forEach(it => {
-            if (it.isCovered && it.anchor === r.dominantLabel && (r.dominantCnt / Math.max(1, r.size)) >= 0.7) {
-              savedStuHours += (it.credits || 3);
-            }
-          });
-        });
+          return { totHrs, savedHrs, pct: totHrs > 0 ? Math.round((savedHrs / totHrs) * 100) : 0 };
+        };
 
-        const moveReductionPct = totalElecStuHours > 0 ? Math.round((savedStuHours / totalElecStuHours) * 100) : 0;
+        const s1 = evalSemSavings('courses1', sem1);
+        const s2 = evalSemSavings('courses2', sem2);
+        const totalAnnualHrs = s1.totHrs + s2.totHrs;
+        const savedAnnualHrs = s1.savedHrs + s2.savedHrs;
+        const annualSavePct = totalAnnualHrs > 0 ? Math.round((savedAnnualHrs / totalAnnualHrs) * 100) : 0;
+
+        let pureRoomCount = 0;
+        const roomSizes = rooms.map(r => r.size);
+        rooms.forEach(r => { if (r.isPure) pureRoomCount++; });
+
         const pureRatio = rooms.length ? Math.round((pureRoomCount / rooms.length) * 100) : 0;
         const minRoom = roomSizes.length ? Math.min(...roomSizes) : 0;
         const maxRoom = roomSizes.length ? Math.max(...roomSizes) : 0;
         const avgRoom = totalStu / Math.max(1, rooms.length);
         const imbalance = avgRoom > 0 ? Math.round(((maxRoom - minRoom) / avgRoom) * 20) : 0;
 
-        // Composite score: Coverage (essential!) + Movement reduction + Pure homeroom ratio - Class size imbalance
-        const score = Math.round(coveragePct * 0.50 + moveReductionPct * 1.45 + pureRatio * 0.25 - imbalance);
-        const rationale = noteBuilder({ coveragePct, moveReductionPct, pureRoomCount, totalRooms: rooms.length, clusters, uncovered });
+        // Composite score: Annual coverage + Annual (sem1+sem2) movement reduction + Sem2 continuity + Pure homeroom ratio - Imbalance
+        const continuityBonus = Math.min(s1.pct, s2.pct) * 0.45;
+        const score = Math.round(coveragePct * 0.48 + annualSavePct * 1.15 + continuityBonus + pureRatio * 0.22 - imbalance);
+        const rationale = noteBuilder({
+          coveragePct, annualSavePct, sem1Pct: s1.pct, sem2Pct: s2.pct,
+          pureRoomCount, totalRooms: rooms.length, sem1, sem2
+        });
 
         return {
           id, title, badge, desc,
           coveragePct, coveredCnt, totalStu,
-          moveReductionPct, pureRoomCount, totalRooms: rooms.length,
+          annualSavePct, sem1Pct: s1.pct, sem2Pct: s2.pct,
+          pureRoomCount, totalRooms: rooms.length,
           minRoom, maxRoom, rooms, clusters, score, rationale
         };
       }
 
       function computeHomeroomAnchorRecommendations(sem, alloc) {
         const gradeClasses = getEffectiveGradeClassCount(state.submissions);
-        const stuAllocs = alloc.studentAllocations.filter(sa => sa.courses.length > 0);
-        if (!stuAllocs.length) return { gradeClasses, candidates: [] };
-
+        const { grade, sem1, sem2 } = getGradeSemPair(sem);
         const demandMap = buildDemandMapForSubs(state.submissions);
-        const courseDemand = (cn) => (demandMap[`${sem}|${cn}`] && demandMap[`${sem}|${cn}`].count) || 0;
-        const courseCred = (cn) => (demandMap[`${sem}|${cn}`] && demandMap[`${sem}|${cn}`].credits) || 3;
+        const courseDemand = (s, cn) => (demandMap[`${s}|${cn}`] && demandMap[`${s}|${cn}`].count) || 0;
+        const credLookup = (s, cn) => (demandMap[`${s}|${cn}`] && demandMap[`${s}|${cn}`].credits) || getSubjectInfo(cn).credits || 3;
+
+        // Build unified annual student list (courses1 for 1학기, courses2 for 2학기)
+        const gradeStuList = (state.submissions || []).map((stu, idx) => {
+          const bySem = getStudentSemCoursesMap(stu);
+          return {
+            stu, idx,
+            courses1: [...(bySem[sem1] || [])],
+            courses2: [...(bySem[sem2] || [])]
+          };
+        }).filter(st => st.courses1.length > 0 || st.courses2.length > 0);
+
+        if (!gradeStuList.length) return { grade, sem1, sem2, gradeClasses, candidates: [] };
+
+        // Ensure sem1's block allocation is available for the "1학기 핵심 블록 고정" strategy even when viewing sem2
+        const allocSem1 = (alloc && alloc.sem === sem1) ? alloc : getDetailedBlockAllocation(sem1);
+        const sem1ByStuIdx = new Map();
+        (allocSem1.studentAllocations || []).forEach(sa => sem1ByStuIdx.set(sa.idx, sa));
 
         const candidates = [];
 
-        // Helper for subject-group based anchor (예술, 제2외국어/한문, 탐구, 기초)
-        function addGroupStrategy(id, title, badge, desc, filterFn, noteBuilder) {
+        function addAnnualGroupStrategy(id, title, badge, desc, filterFn, labelTransform, noteBuilder) {
           const clusterMap = new Map();
           const uncovered = [];
-          stuAllocs.forEach(sa => {
-            const matched = sa.courses.filter(cn => filterFn(getSubjectInfo(cn), cn));
-            if (!matched.length) {
-              uncovered.push(sa);
+          gradeStuList.forEach(st => {
+            const m1 = st.courses1.filter(cn => filterFn(getSubjectInfo(cn), cn));
+            const m2 = st.courses2.filter(cn => filterFn(getSubjectInfo(cn), cn));
+            const sub2 = m2.length ? [...m2].sort((a, b) => courseDemand(sem2, b) - courseDemand(sem2, a))[0] : '';
+            if (!m1.length && !m2.length) {
+              uncovered.push({ ...st, subKey: '' });
               return;
             }
-            // Pick student's most representative anchor course in this group (highest school demand -> maximizes shared homeroom!)
-            const anchorCourse = [...matched].sort((a, b) => courseDemand(b) - courseDemand(a) || a.localeCompare(b, 'ko'))[0];
-            if (!clusterMap.has(anchorCourse)) {
-              clusterMap.set(anchorCourse, { label: anchorCourse, course: anchorCourse, credits: courseCred(anchorCourse), students: [] });
-            }
-            clusterMap.get(anchorCourse).students.push(sa);
+            // Prefer sem1 anchor (falls back to sem2 if only offered in sem2)
+            const primaryRaw = m1.length
+              ? [...m1].sort((a, b) => courseDemand(sem1, b) - courseDemand(sem1, a) || a.localeCompare(b, 'ko'))[0]
+              : sub2;
+            const label = labelTransform ? labelTransform(primaryRaw) : primaryRaw;
+            if (!clusterMap.has(label)) clusterMap.set(label, { label, students: [] });
+            clusterMap.get(label).students.push({ ...st, subKey: labelTransform && sub2 ? labelTransform(sub2) : sub2 });
           });
           if (clusterMap.size === 0) return;
-          const ev = evaluateAnchorStrategy(id, title, badge, desc, [...clusterMap.values()], uncovered, alloc, gradeClasses, noteBuilder);
+          const ev = evaluateAnnualAnchorStrategy(id, title, badge, desc, [...clusterMap.values()], uncovered, gradeStuList, credLookup, gradeClasses, sem1, sem2, noteBuilder);
           if (ev) candidates.push(ev);
         }
 
-        // 1. 예술 선택 기준 (음악·미술 등)
-        addGroupStrategy(
-          'art', '예술 선택 기준 (음악·미술)', '예술 교과',
-          '음악·미술 등 예술 선택과목별로 원반을 나눕니다.',
+        // 1. 예술 선택 기준 (1·2학기 음악/미술 계열 통합)
+        addAnnualGroupStrategy(
+          'art', '예술 선택 기준 (음악·미술)', '예술 · 연간',
+          '음악·미술 등 예술 계열 선택별로 1·2학기 고정 원반을 편성합니다.',
           (info) => info.group === '예술',
-          ({ coveragePct, pureRoomCount, totalRooms }) => coveragePct >= 95
-            ? `전교생 ${coveragePct}%가 1과목씩 선택해 중복 없이 깔끔하게 분할되며, 예술 시간 이동수업이 완전히 사라집니다.`
-            : `예술 과목 선택자가 ${coveragePct}%로 일부 학생만 해당합니다. 전교생 필수 예술 선택군 학기(3학년 등)에서 가장 효과적입니다.`
+          getArtFamilyLabel,
+          ({ coveragePct, sem1Pct, sem2Pct }) => coveragePct >= 95
+            ? `전교생 ${coveragePct}%가 참여해 1·2학기 동일 예술 계열 학생을 묶어 반 편성이 깔끔하며, 1학기(-${sem1Pct}%)·2학기(-${sem2Pct}%) 모두 원반 유지 효과가 이어집니다.`
+            : `연간 예술 선택자가 ${coveragePct}%로 일부 학생만 해당합니다. 전교생 필수 예술 선택군이 열리는 학년(3학년 등)에서 가장 효과적입니다.`
         );
 
-        // 2. 제2외국어/한문 기준
-        addGroupStrategy(
-          'lang', '제2외국어 · 한문 기준', '외국어·한문',
-          '중국어·일본어·한문 등 제2외국어 선택별로 원반을 편성합니다.',
+        // 2. 제2외국어 · 한문 연간 연계 기준 (중국어·일본어 등 언어 계열)
+        addAnnualGroupStrategy(
+          'lang', '제2외국어 · 한문 연간 기준', '외국어·한문',
+          '중국어(기초→문화/회화)·일본어 등 1·2학기 동일 언어 계열별로 원반을 고정합니다.',
           (info) => info.group === '제2외국어/한문',
-          ({ coveragePct }) => coveragePct >= 85
-            ? `대부분 학생(${coveragePct}%)이 제2외국어를 선택해 언어별 반 편성과 원어민·회화 수업 운영에 매우 유리합니다.`
-            : `제2외국어 선택자가 ${coveragePct}%에 그쳐 단독 기준보다는 탐구·블록 기준과 병행하는 편이 현실적입니다.`
+          getLangFamilyLabel,
+          ({ coveragePct, sem1Pct, sem2Pct }) => coveragePct >= 80
+            ? `대부분 학생(${coveragePct}%)이 1·2학기 제2외국어를 연계 이수해 원반 변동 없이 언어별 수업·회화 운영에 유리합니다(1학기 -${sem1Pct}% · 2학기 -${sem2Pct}%).`
+            : `제2외국어 선택자가 ${coveragePct}%에 그쳐 단독 원반 기준보다는 탐구·블록 기준과 병행하는 편이 현실적입니다.`
         );
 
-        // 3. 탐구(과학·사회) 핵심과목 기준
-        addGroupStrategy(
-          'inquiry', '탐구(과학·사회) 핵심 기준', '진로·계열',
-          '물리·화학·생명·경제·세계사 등 대표 탐구 과목별로 진로 결이 같은 학생을 모읍니다.',
+        // 3. 탐구(과학·사회) 연간 트랙 기준 (1학기 물리→2학기 역학 등 자연 연계)
+        addAnnualGroupStrategy(
+          'inquiry', '탐구(과학·사회) 연간 트랙 기준', '진로·계열',
+          '1학기 대표 탐구(물리·화학·경제 등)와 2학기 후속 심화 과목을 함께 고려해 원반을 고정합니다.',
           (info) => info.group === '과학' || info.group === '사회',
-          ({ coveragePct, moveReductionPct }) => `탐구 선택자(${coveragePct}%)를 진로 계열별로 묶어 이동수업을 약 ${moveReductionPct}% 줄이고, 담임 진로상담·세특 지도 효율을 높일 수 있습니다.`
+          null,
+          ({ coveragePct, sem1Pct, sem2Pct }) => `탐구 선택자(${coveragePct}%)를 1·2학기 진로 연계 과목별로 묶어 1학기(-${sem1Pct}%)와 2학기(-${sem2Pct}%) 모두 이동수업을 고르게 줄이고 담임 진로상담 효율을 높입니다.`
         );
 
-        // 4. 기초(국·영·수) 선택과목 기준
-        addGroupStrategy(
-          'basic', '기초(국·영·수) 선택 기준', '국·영·수',
-          '기하·미적분Ⅱ·확률과 통계·화법과 언어 등 국·영·수 선택과목으로 반을 나눕니다.',
+        // 4. 기초(국·영·수) 선택 연간 기준
+        addAnnualGroupStrategy(
+          'basic', '기초(국·영·수) 선택 연간 기준', '국·영·수',
+          '기하·미적분Ⅱ·확률과 통계 등 1·2학기 국·영·수 선택과목 중심으로 반을 나눕니다.',
           (info) => info.group === '국어' || info.group === '수학' || info.group === '영어',
-          ({ coveragePct }) => coveragePct >= 80
-            ? `국·영·수 핵심 선택 참여율(${coveragePct}%)이 높아 수능·내신 수준별 원반 운영에 적합합니다.`
-            : `이 학기 국·영·수 선택 비율이 ${coveragePct}%로 낮아 학교지정(공통) 과목 위주 학기에는 효과가 제한적입니다.`
+          null,
+          ({ coveragePct, sem1Pct, sem2Pct }) => coveragePct >= 75
+            ? `1·2학기 국·영·수 선택 참여율(${coveragePct}%)이 높아 수능·내신 중심 원반 운영에 적합합니다(1학기 -${sem1Pct}% · 2학기 -${sem2Pct}%).`
+            : `이 학년은 국·영·수가 학교지정(공통) 비중이 커 선택 참여율(${coveragePct}%)이 낮습니다.`
         );
 
-        // 5. 최적 이동블록(조) 기준 (예: A조 원반 고정) — 실제 고교학점제에서 가장 강력한 만능 전략!
+        // 5. 1학기 핵심 이동블록 고정 기준 (sem1 최적 조 원반 고정 -> 2학기까지 연간 유지)
         let bestBlockDef = null;
         let bestBlockScore = -1;
-        alloc.blockDefs.forEach(bd => {
-          const load = alloc.blockActualLoads[bd.idx] || 0;
-          const bSlots = alloc.slots.filter(sl => alloc.assignments[sl.id] === bd.idx);
+        (allocSem1.blockDefs || []).forEach(bd => {
+          const load = (allocSem1.blockActualLoads && allocSem1.blockActualLoads[bd.idx]) || 0;
+          const bSlots = (allocSem1.slots || []).filter(sl => allocSem1.assignments[sl.id] === bd.idx);
           if (!bSlots.length || load === 0) return;
-          // Prefer high-credit (3학점) blocks with highest student coverage & reasonable slot count
-          const s = (load / stuAllocs.length) * 100 + bd.credits * 10 - Math.abs(bSlots.length - gradeClasses) * 4;
+          const s = (load / gradeStuList.length) * 100 + bd.credits * 10 - Math.abs(bSlots.length - gradeClasses) * 4;
           if (s > bestBlockScore) { bestBlockScore = s; bestBlockDef = bd; }
         });
 
@@ -5978,47 +6045,48 @@ function doGet(e) {
           const bIdx = bestBlockDef.idx;
           const clusterMap = new Map();
           const uncovered = [];
-          stuAllocs.forEach(sa => {
-            const sl = sa.byBlock[bIdx];
-            if (!sl) { uncovered.push(sa); return; }
+          gradeStuList.forEach(st => {
+            const sa1 = sem1ByStuIdx.get(st.idx);
+            const sl = sa1 && sa1.byBlock ? sa1.byBlock[bIdx] : null;
+            const sub2 = st.courses2.length ? [...st.courses2].sort((a, b) => courseDemand(sem2, b) - courseDemand(sem2, a))[0] : '';
+            if (!sl) { uncovered.push({ ...st, subKey: sub2 }); return; }
             const key = sl.totalSections > 1 ? `${sl.name}(${sl.section}반)` : sl.name;
-            if (!clusterMap.has(key)) {
-              clusterMap.set(key, { label: key, course: sl.name, credits: sl.credits, students: [] });
-            }
-            clusterMap.get(key).students.push(sa);
+            if (!clusterMap.has(key)) clusterMap.set(key, { label: key, students: [] });
+            clusterMap.get(key).students.push({ ...st, subKey: sub2 });
           });
-          const ev = evaluateAnchorStrategy(
-            `block_${bIdx}`,
-            `${bestBlockDef.letter}조 블록 고정 기준 (${bestBlockDef.credits}학점)`,
+          const ev = evaluateAnnualAnchorStrategy(
+            `block_${sem1}_${bIdx}`,
+            `${sem1} ${bestBlockDef.letter}조 고정 기준 (${bestBlockDef.credits}학점)`,
             '이동블록 연동',
-            `현재 편성된 ${bestBlockDef.letter}조 배정 과목별로 원반을 편성해 ${bestBlockDef.letter}조 시간 이동수업을 없앱니다.`,
-            [...clusterMap.values()], uncovered, alloc, gradeClasses,
-            ({ coveragePct, moveReductionPct }) => `${bestBlockDef.letter}조는 학생 간 중복 선택이 0건(${coveragePct}% 참여)이므로, 이 조를 원반으로 묶으면 주당 ${bestBlockDef.credits}시수(약 ${moveReductionPct}%)의 이동수업을 즉시 제거할 수 있습니다.`
+            `${sem1} ${bestBlockDef.letter}조 배정 과목별로 원반을 편성하고 2학기 연계 과목 순으로 반을 묶어 1년간 유지합니다.`,
+            [...clusterMap.values()], uncovered, gradeStuList, credLookup, gradeClasses, sem1, sem2,
+            ({ coveragePct, sem1Pct, sem2Pct }) => `${sem1} ${bestBlockDef.letter}조는 학생 간 중복 선택이 0건(${coveragePct}% 참여)이며, 2학기 후속 선택 순으로 반을 배치해 1학기(-${sem1Pct}%)·2학기(-${sem2Pct}%) 모두 안정적으로 유지됩니다.`
           );
           if (ev) candidates.push(ev);
         }
 
-        candidates.sort((a, b) => b.score - a.score || b.coveragePct - a.coveragePct);
-        return { gradeClasses, candidates };
+        candidates.sort((a, b) => b.score - a.score || b.annualSavePct - a.annualSavePct || b.coveragePct - a.coveragePct);
+        return { grade, sem1, sem2, gradeClasses, candidates };
       }
 
       window.exportHomeroomDraftCSV = function (anchorId) {
         const sem = state.blockSem || '2-1';
         const alloc = getDetailedBlockAllocation(sem);
-        const { candidates } = computeHomeroomAnchorRecommendations(sem, alloc);
+        const { grade, sem1, sem2, candidates } = computeHomeroomAnchorRecommendations(sem, alloc);
         const target = candidates.find(c => c.id === anchorId);
         if (!target) { showToast('해당 원반 편성 기준을 찾지 못했습니다.', true); return; }
 
-        const header = ['학교명', '학기', '편성기준', '추천원반', '원반기준과목', '기존반', '학번', '성명', '희망학과', `${sem} 선택과목`];
+        const header = ['학교명', '대상학년', '연간편성기준', '추천원반(1·2학기 고정)', '원반기준과목', '기존반', '학번', '성명', '희망학과', `${sem1} 선택과목`, `${sem2} 선택과목`];
         const rows = [];
         target.rooms.forEach(r => {
           r.items.forEach(it => {
-            const sa = it.sa;
             rows.push([
-              csvSafe(state.school.schoolName), csvSafe(sem), csvSafe(target.title),
-              csvSafe(`${sem[0]}-${r.roomNo}반(안)`), csvSafe(it.anchor),
-              csvSafe(extractClassLabel(sa.stu.num)), csvSafe(sa.stu.num), csvSafe(sa.stu.name),
-              csvSafe((sa.stu.majors || []).join(', ')), csvSafe(sa.courses.join(' / '))
+              csvSafe(state.school.schoolName), csvSafe(`${grade}학년(${sem1}·${sem2})`), csvSafe(target.title),
+              csvSafe(`${grade}-${r.roomNo}반(안)`), csvSafe(it.anchor),
+              csvSafe(extractClassLabel(it.stu.num)), csvSafe(it.stu.num), csvSafe(it.stu.name),
+              csvSafe((it.stu.majors || []).join(', ')),
+              csvSafe((it.courses1 || []).join(' / ')),
+              csvSafe((it.courses2 || []).join(' / '))
             ].join(','));
           });
         });
@@ -6027,10 +6095,10 @@ function doGet(e) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `학점나침반_${state.school.schoolName}_${sem}_원반편성초안_${target.badge}.csv`;
+        a.download = `학점나침반_${state.school.schoolName}_${grade}학년_연간원반편성초안_${target.badge}.csv`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast(`[${target.title}] 기준 원반 편성 초안 CSV가 다운로드되었습니다.`);
+        showToast(`[${target.title}] 기준 ${grade}학년 연간 원반 편성 초안 CSV가 다운로드되었습니다.`);
       };
 
       window.setBlockSem = function (sem) {
@@ -6226,7 +6294,7 @@ function doGet(e) {
         const bClsInput = document.getElementById('blockGradeClassCountInput');
         if (bClsInput) bClsInput.value = hrRec.gradeClasses;
         const hrMetaEl = document.getElementById('homeroomAnchorMeta');
-        if (hrMetaEl) hrMetaEl.innerText = `${SEM_LABELS[sem]} · 학년 ${hrRec.gradeClasses}학급 편성 기준`;
+        if (hrMetaEl) hrMetaEl.innerText = `${hrRec.grade}학년 연간 고정 (${hrRec.sem1}·${hrRec.sem2} 통합 · ${hrRec.gradeClasses}학급)`;
         const hrGridEl = document.getElementById('homeroomAnchorGrid');
         if (hrGridEl) {
           hrGridEl.innerHTML = hrRec.candidates.length ? hrRec.candidates.slice(0, 4).map((cand, idx) => {
@@ -6248,20 +6316,20 @@ function doGet(e) {
                       <div class="font-bold text-[13.5px] text-[#1d1d1f]">${escHtml(cand.title)}</div>
                     </div>
                     <div class="text-right shrink-0">
-                      <div class="text-xs font-bold text-[#0071e3]">커버리지 ${cand.coveragePct}%</div>
-                      <div class="text-[10px] font-semibold text-emerald-700">이동 -${cand.moveReductionPct}%</div>
+                      <div class="text-xs font-bold text-[#0071e3]">연간 이동 -${cand.annualSavePct}%</div>
+                      <div class="text-[10px] font-semibold text-emerald-700">1학기 -${cand.sem1Pct}% · 2학기 -${cand.sem2Pct}%</div>
                     </div>
                   </div>
                   <p class="text-[11px] text-[#424245] leading-relaxed m-0">${escHtml(cand.rationale)}</p>
                   <div class="flex flex-wrap gap-1 pt-0.5">${roomChips}</div>
                 </div>
                 <div class="pt-2 hairline-t flex items-center justify-between gap-2 text-[10.5px]">
-                  <span class="text-[#6e6e73]">학급당 ${cand.minRoom}~${cand.maxRoom}명 · 단일기준 반 ${cand.pureRoomCount}/${cand.totalRooms}</span>
-                  <button type="button" onclick="exportHomeroomDraftCSV('${escJsArg(cand.id)}')" class="font-semibold text-[#0071e3] hover:underline shrink-0">원반 초안 CSV →</button>
+                  <span class="text-[#6e6e73]">커버리지 ${cand.coveragePct}% · 학급당 ${cand.minRoom}~${cand.maxRoom}명 · 단일반 ${cand.pureRoomCount}/${cand.totalRooms}</span>
+                  <button type="button" onclick="exportHomeroomDraftCSV('${escJsArg(cand.id)}')" class="font-semibold text-[#0071e3] hover:underline shrink-0">연간 원반 CSV →</button>
                 </div>
               </div>
             `;
-          }).join('') : `<div class="col-span-full py-4 text-center text-[#86868b]">이 학기에 분석할 선택과목 데이터가 없습니다.</div>`;
+          }).join('') : `<div class="col-span-full py-4 text-center text-[#86868b]">이 학년에 분석할 선택과목 데이터가 없습니다.</div>`;
         }
 
         const minLoad = alloc.blockActualLoads.length ? Math.min(...alloc.blockActualLoads) : 0;
