@@ -278,18 +278,19 @@
 
     #printReportArea { display: none; }
     @media print {
+      @page { size: A4 portrait; margin: 9mm 10mm; }
       body { background: #ffffff !important; color: #000000 !important; }
       #appShell, .modal-overlay, .toast-banner { display: none !important; }
       #printReportArea {
         display: block !important;
         padding: 0;
-        font-size: 11px;
-        line-height: 1.48;
+        font-size: 10px;
+        line-height: 1.38;
       }
-      .print-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+      .print-table { width: 100%; border-collapse: collapse; margin-bottom: 7px; page-break-inside: avoid; }
       .print-table th, .print-table td {
         border: 1px solid #94a3b8;
-        padding: 5px 7px;
+        padding: 3.5px 6px;
         text-align: left;
       }
       .print-table th { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -1062,14 +1063,18 @@
                   <button type="button" data-bsem="3-1" onclick="setBlockSem('3-1')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]">3-1 예비</button>
                   <button type="button" data-bsem="3-2" onclick="setBlockSem('3-2')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245]">3-2 예비</button>
                 </div>
-                <label class="text-xs font-semibold text-[#424245] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/[0.04]" title="해당 학기 이동수업 블록(조) 개수입니다. 기본값은 해당 학기 학생 선택 과목 수에 맞춰 자동 설정됩니다.">
+                <label class="text-xs font-semibold text-[#424245] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/[0.04]" title="해당 학기 이동수업 블록(조) 총 개수입니다. 학점이 다른 과목(예: 2학점 예술 vs 3학점 일반)은 시수별 전용 블록으로 자동 분리됩니다.">
                   이동 블록
-                  <input type="number" id="blockCountInput" value="5" min="2" max="10" onchange="onBlockCountChange(this.value)" class="w-11 text-center font-bold bg-white border border-black/10 rounded-lg px-1 py-0.5 text-[#0071e3]" />조
+                  <input type="number" id="blockCountInput" value="5" min="2" max="12" onchange="onBlockCountChange(this.value)" class="w-11 text-center font-bold bg-white border border-black/10 rounded-lg px-1 py-0.5 text-[#0071e3]" />조
                 </label>
+                <span id="blockCreditTierPill" class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-full bg-fuchsia-500/10 text-fuchsia-800"></span>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" onclick="runAutoBlockOptimize()" class="px-4 py-2 btn-apple-primary text-xs inline-flex items-center gap-1.5">
                   충돌 최소화 자동 배정
+                </button>
+                <button type="button" onclick="exportStudentBlockCSV()" class="px-3.5 py-2 btn-apple-mint text-xs inline-flex items-center gap-1.5">
+                  학생별 이동반 배정표 CSV
                 </button>
                 <button type="button" onclick="exportBlockPlanCSV()" class="px-3.5 py-2 btn-apple-neutral text-xs">
                   블록 편성표 CSV
@@ -1077,17 +1082,32 @@
               </div>
             </div>
             <div class="px-3.5 py-2.5 rounded-xl bg-[#0071e3]/[0.07] text-[#005bb5] text-[11px] leading-relaxed">
-              <strong>사전 시뮬레이터 안내:</strong> 수요조사 직후 이동수업 조(A~E조 등) 편성 가능성과 학생 시간표 충돌 인원을 미리 검증합니다. 다분반 과목은 분반별로 서로 다른 조에 배치해 충돌을 줄일 수 있으며, 교사 공강·교실 배정은 최종 시간표 프로그램과 연계해 활용하세요.
+              <strong>시수(학점)별 분리 · 충돌 최우선 배정:</strong> 주당 시수가 다른 과목(예: 3학점 일반·진로 vs 2학점 예술)은 <strong>동일 학점 전용 블록</strong>으로 자동 분리합니다. 충돌 회피가 필요하면 다분반을 <code>16:14</code> 등으로 유연 배정하며, 과목명을 누르면 <strong>분반별 실제 명단</strong>이 열립니다.
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="blockKpiGrid"></div>
 
+          <!-- 신규: 실제 학교 현장형 학급(원반) 편성 기준과목 추천 -->
+          <div class="card-surface p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">학급(원반) 편성 기준과목 추천</h3>
+                <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/[0.12] text-emerald-800">이동수업 최소화 분석</span>
+              </div>
+              <span id="homeroomAnchorMeta" class="text-[11px] font-semibold text-[#6e6e73]"></span>
+            </div>
+            <p class="text-[11px] text-[#6e6e73] leading-relaxed mb-4">
+              실제 학교에서 2·3학년 <strong>원반(학급)</strong>을 편성할 때 <strong>예술(음악·미술) · 제2외국어 · 탐구 · 기초 · 핵심 이동블록</strong> 중 어떤 기준으로 반을 나누어야 이동수업이 가장 적고 학급 인원이 균형 잡히는지 자동 비교합니다.
+            </p>
+            <div id="homeroomAnchorGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs"></div>
+          </div>
+
           <div class="card-surface p-6">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">이동수업 블록(조)별 과목 초안 배치</h3>
-                <p class="text-[11px] text-[#6e6e73] mt-0.5 mb-0">각 과목 우측 드롭다운으로 조를 옮기면 충돌 학생 수와 배정 충족률이 즉시 다시 계산됩니다.</p>
+                <p class="text-[11px] text-[#6e6e73] mt-0.5 mb-0">과목명을 클릭하면 <strong>실제 배정된 분반 명단</strong>이 열리며, 우측 드롭다운으로 조를 옮기면 즉시 재계산됩니다.</p>
               </div>
               <span id="blockBalanceNote" class="text-[11px] font-semibold text-[#6e6e73]"></span>
             </div>
@@ -1095,11 +1115,19 @@
           </div>
 
           <div class="card-surface p-6">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h3 class="text-[15px] font-bold text-[#1d1d1f] m-0">시간표 충돌 학생 상세 점검</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="inline-flex bg-black/[0.06] p-1 rounded-xl gap-1" id="blockDetailTabBtns">
+                <button type="button" data-dtab="conflicts" onclick="setBlockDetailTab('conflicts')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-[#1d1d1f] shadow-sm transition">
+                  충돌 학생 점검
+                </button>
+                <button type="button" data-dtab="roster" onclick="setBlockDetailTab('roster')" class="px-3 py-1 rounded-lg text-xs font-semibold text-[#6e6e73] hover:text-[#1d1d1f] transition">
+                  전체 학생 이동반 배정표
+                </button>
+              </div>
               <span id="blockConflictSummaryTag" class="text-xs font-semibold"></span>
             </div>
             <div id="blockConflictList" class="space-y-2 text-xs"></div>
+            <div id="blockStudentRosterWrap" class="hidden overflow-x-auto max-h-[440px] overflow-y-auto"></div>
           </div>
         </div>
       </div>
@@ -1332,6 +1360,7 @@
         baselineSnapshot: null,
         compareSemFilter: 'all',
         blockSem: '2-1',
+        blockDetailTab: 'conflicts',
         blockCountMap: {},
         blockAssignments: {},
         gasKey: '2026',
@@ -1427,6 +1456,23 @@
       }
 
       window.resetLocalDrafts = function () {
+        document.getElementById('infoModalHeader').innerHTML = `
+          <div>
+            <span class="text-xs font-semibold text-rose-600">임시저장 초기화 확인</span>
+            <h3 class="text-lg font-bold text-[#1d1d1f] mt-0.5 mb-0">저장된 편제표와 집계 내역을 초기화할까요?</h3>
+          </div>
+        `;
+        document.getElementById('infoModalBody').innerHTML = `
+          <p class="text-xs text-[#6e6e73] leading-relaxed">현재 브라우저에 임시저장된 학교 편제표, 1차 기준선, 집계 데이터가 삭제되고 기본 예시 학교(새빛고)로 복원됩니다. 필요하면 먼저 <strong>설정 백업(.json)</strong>을 저장해 두세요.</p>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeInfoModal()" class="px-4 py-2 btn-apple-neutral text-xs">취소</button>
+            <button type="button" onclick="confirmResetLocalDrafts()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">초기화 실행</button>
+          </div>
+        `;
+        document.getElementById('infoModal').classList.add('open');
+      };
+
+      window.confirmResetLocalDrafts = function () {
         try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
         loadSchoolPreset('saebit');
         closeInfoModal();
@@ -1700,7 +1746,7 @@
       window.loadSchoolPreset = function (key) {
         const preset = DATA.SCHOOL_PRESETS[key];
         if (!preset) return;
-        const prevGas = state.school.gasUrl || localStorage.getItem('creditmap_gas_url') || '';
+        const prevGas = state.school.gasUrl || localStorage.getItem(GAS_URL_KEY) || '';
         state.school = JSON.parse(JSON.stringify(preset));
         state.school.gasUrl = prevGas;
         state.picks = {};
@@ -3467,6 +3513,7 @@ function doGet(e) {
         const existIdx = state.submissions.findIndex(s => s.num === sub.num && s.name === sub.name);
         if (existIdx >= 0) state.submissions[existIdx] = sub;
         else state.submissions.unshift(sub);
+        state.blockAssignments = {};
         updateHeaderSchoolBadges();
         scheduleAutoSave();
         showToast(`${sub.num} ${sub.name} 학생의 설계안이 집계표에 반영되었습니다! (총 ${state.submissions.length}명)`);
@@ -3511,7 +3558,7 @@ function doGet(e) {
         state.school.creativeCredits = Number(document.getElementById('bldCreative').value) || 18;
         state.school.targetTotalCredits = Number(document.getElementById('bldTargetTotal').value) || 192;
         state.school.gasUrl = document.getElementById('bldGasUrl').value.trim();
-        if (state.school.gasUrl) localStorage.setItem('creditmap_gas_url', state.school.gasUrl);
+        if (state.school.gasUrl) localStorage.setItem(GAS_URL_KEY, state.school.gasUrl);
         state.school.rules.maxBasicCredits = Number(document.getElementById('bldMaxBasicCred').value) || 81;
         state.school.rules.maxBasicElectiveCount = Number(document.getElementById('bldMaxBasicCnt').value) || 11;
         state.school.rules.minLifeCredits = Number(document.getElementById('bldMinLifeCred').value) || 16;
@@ -3698,7 +3745,7 @@ function doGet(e) {
                 <select onchange="updateGroupField(${gIdx}, 'sem', this.value)" class="px-2 py-1 rounded-lg border border-black/[0.12] bg-white text-xs font-semibold text-[#0071e3]">
                   ${['2-1','2-2','3-1','3-2','1-1','1-2'].map(s => `<option value="${s}" ${g.sem===s?'selected':''}>${SEM_LABELS[s]}</option>`).join('')}
                 </select>
-                <input type="text" value="${g.title}" onchange="updateGroupField(${gIdx}, 'title', this.value)" class="px-2.5 py-1 rounded-lg border border-black/[0.12] bg-white text-xs font-semibold text-[#1d1d1f] w-44" />
+                <input type="text" value="${escHtml(g.title)}" onchange="updateGroupField(${gIdx}, 'title', this.value)" class="px-2.5 py-1 rounded-lg border border-black/[0.12] bg-white text-xs font-semibold text-[#1d1d1f] w-44" />
                 <label class="text-xs font-bold text-[#6e6e73] flex items-center gap-1">
                   택 <input type="number" min="1" max="15" value="${g.pick}" onchange="updateGroupField(${gIdx}, 'pick', Number(this.value))" class="w-12 px-1.5 py-1 rounded-lg border border-black/[0.12] bg-white text-center font-mono font-bold text-emerald-700" /> 과목
                 </label>
@@ -3990,7 +4037,7 @@ function doGet(e) {
         state.school = {
           schoolName: detectedSchool, admissionYear: detectedYear,
           pattern: isPatternB ? '나이스 출력형 (자동 변환)' : '교육청 배당표형 (자동 변환)',
-          creativeCredits: 18, targetTotalCredits: 192, gasUrl: state.school.gasUrl || localStorage.getItem('creditmap_gas_url') || '',
+          creativeCredits: 18, targetTotalCredits: 192, gasUrl: state.school.gasUrl || localStorage.getItem(GAS_URL_KEY) || '',
           fixed, groups: parsedGroups, rules: newRules
         };
         state.picks = {};
@@ -4268,7 +4315,7 @@ function doGet(e) {
       };
 
       window.clearAllSubmissions = function () {
-        state.submissions = []; updateHeaderSchoolBadges(); renderAggregateView(); scheduleAutoSave();
+        state.submissions = []; state.blockAssignments = {}; updateHeaderSchoolBadges(); renderAggregateView(); scheduleAutoSave();
         showToast('집계 목록을 비웠습니다.');
       };
 
@@ -4877,7 +4924,7 @@ function doGet(e) {
             submissions: JSON.parse(JSON.stringify(state.submissions))
           };
         }
-        // Mutate ~35% of students (min 4, max 8) realistically to simulate post-counseling Round 2 adjustments
+        // Mutate ~35% of students realistically while strictly preserving school graduation rules!
         const r2Subs = JSON.parse(JSON.stringify(state.baselineSnapshot.submissions));
         const groups = state.school.groups || [];
         const changeCount = Math.min(r2Subs.length, Math.max(4, Math.min(8, Math.round(r2Subs.length * 0.35))));
@@ -4886,11 +4933,11 @@ function doGet(e) {
 
         for (let idx = 0; idx < r2Subs.length && mutatedStudents < changeCount; idx += step) {
           const stu = r2Subs[idx];
-          const np = normalizeSubmissionPicks(state.school, stu);
+          const np = JSON.parse(JSON.stringify(normalizeSubmissionPicks(state.school, stu)));
+          const origErrCnt = validateDesign(state.school, np).errors.length;
           const allChosen = new Set(Object.values(np).flat().map(normalizeSubjectName));
           let changed = false;
 
-          // Try swapping 1 course in 2-1 or 2-2 (and optionally 1 in 3-1)
           const targetGroups = groups.filter(g => g.sem === '2-1' || g.sem === '2-2' || g.sem === '3-1');
           for (const g of targetGroups) {
             const gPicks = np[g.id] || [];
@@ -4899,18 +4946,37 @@ function doGet(e) {
               .map(c => normalizeSubjectName(c.name))
               .filter(n => !allChosen.has(n));
             if (!unpicked.length) continue;
-            const dropIdx = (idx + mutatedStudents) % gPicks.length;
-            const addName = unpicked[(idx * 3 + mutatedStudents) % unpicked.length];
-            const dropped = gPicks[dropIdx];
-            gPicks[dropIdx] = addName;
-            allChosen.delete(dropped);
-            allChosen.add(addName);
-            np[g.id] = gPicks;
-            changed = true;
-            if (g.sem === '2-1' || mutatedStudents % 2 === 1) break;
+
+            // Try candidate swaps and accept only a swap that keeps graduation/school rules intact
+            let accepted = false;
+            for (let attempt = 0; attempt < Math.min(10, gPicks.length * unpicked.length) && !accepted; attempt++) {
+              const dropIdx = (idx + mutatedStudents + attempt) % gPicks.length;
+              const addName = unpicked[(idx * 3 + mutatedStudents + attempt) % unpicked.length];
+              const dropped = gPicks[dropIdx];
+              gPicks[dropIdx] = addName;
+              const testVal = validateDesign(state.school, np);
+              if (testVal.errors.length <= origErrCnt) {
+                allChosen.delete(dropped);
+                allChosen.add(addName);
+                accepted = true;
+                changed = true;
+              } else {
+                gPicks[dropIdx] = dropped;
+              }
+            }
+            if (accepted && (g.sem === '2-1' || mutatedStudents % 2 === 1)) break;
           }
+
           if (changed) {
             stu.picks = np;
+            const picksBySem = {};
+            groups.forEach(g => {
+              const arr = np[g.id] || [];
+              if (!arr.length) return;
+              if (!picksBySem[g.sem]) picksBySem[g.sem] = [];
+              arr.forEach(n => { if (!picksBySem[g.sem].includes(n)) picksBySem[g.sem].push(n); });
+            });
+            stu.picksBySem = picksBySem;
             stu.submittedAt = new Date().toISOString().slice(0, 10);
             mutatedStudents++;
           }
@@ -4922,7 +4988,7 @@ function doGet(e) {
         renderAggregateView();
         setAggSubTab('compare');
         scheduleAutoSave();
-        showToast(`가상 2차 시뮬레이션 완료! ${mutatedStudents}명의 학생 선택이 상담 후 변경되었습니다.`);
+        showToast(`가상 2차 시뮬레이션 완료! 졸업요건을 유지하며 ${mutatedStudents}명의 선택이 변경되었습니다.`);
       };
 
       window.restoreRound1ToCurrent = function () {
@@ -5133,14 +5199,14 @@ function doGet(e) {
         showToast('1·2차 변동 비교 CSV가 다운로드되었습니다.');
       };
 
-      // -------------------- ③ 이동수업 블록(조) 초안 배정기 --------------------
-      const BLOCK_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+      // -------------------- ③ 이동수업 블록(조) 초안 배정기 + 학급(원반) 기준 추천 --------------------
+      const BLOCK_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
 
       function getDefaultBlockCountForSem(sem) {
         const semPickSum = (state.school.groups || [])
           .filter(g => g.sem === sem)
           .reduce((a, g) => a + (Number(g.pick) || 0), 0);
-        return Math.max(2, Math.min(10, semPickSum || 5));
+        return Math.max(2, Math.min(12, semPickSum || 5));
       }
 
       function buildBlockSlotsForSem(sem) {
@@ -5167,6 +5233,80 @@ function doGet(e) {
         return slots;
       }
 
+      // Build credit-separated block definitions so different weekly-hour courses (e.g., 3학점 일반 vs 2학점 예술) NEVER mix in one block!
+      function buildBlockDefsForSem(sem, slots, requestedTotal = null) {
+        const semGroups = (state.school.groups || []).filter(g => g.sem === sem);
+        const tierCounts = {};
+        semGroups.forEach(g => {
+          const courses = g.courses || [];
+          if (!courses.length) return;
+          const credFreq = {};
+          courses.forEach(c => {
+            const cr = Number(c.credits) || 3;
+            credFreq[cr] = (credFreq[cr] || 0) + 1;
+          });
+          const distinctCreds = Object.keys(credFreq).map(Number);
+          if (distinctCreds.length === 1) {
+            const cr = distinctCreds[0];
+            tierCounts[cr] = (tierCounts[cr] || 0) + (Number(g.pick) || 1);
+          } else {
+            // Mixed credits inside single group: allocate picks proportionally
+            distinctCreds.sort((a, b) => credFreq[b] - credFreq[a]);
+            let rem = Number(g.pick) || 1;
+            distinctCreds.forEach((cr, i) => {
+              const alloc = i === distinctCreds.length - 1 ? Math.max(1, rem) : Math.max(1, Math.round((Number(g.pick) || 1) * (credFreq[cr] / courses.length)));
+              tierCounts[cr] = (tierCounts[cr] || 0) + alloc;
+              rem -= alloc;
+            });
+          }
+        });
+
+        // Ensure every credit value appearing in active slots has at least 1 block
+        const activeCreds = [...new Set((slots || []).map(sl => Number(sl.credits) || 3))];
+        activeCreds.forEach(cr => { if (!tierCounts[cr]) tierCounts[cr] = 1; });
+
+        // Keep only credit tiers that actually have active slots (or all if no slots yet)
+        const tiers = (activeCreds.length ? activeCreds : Object.keys(tierCounts).map(Number))
+          .sort((a, b) => b - a); // Descending: 4학점 -> 3학점 -> 2학점
+
+        if (!tiers.length) tiers.push(3);
+
+        const countsByTier = {};
+        tiers.forEach(cr => { countsByTier[cr] = Math.max(1, tierCounts[cr] || 1); });
+
+        // Apply teacher's manual total block count override to the primary (largest) credit tier
+        if (requestedTotal && requestedTotal >= 2) {
+          const primaryTier = [...tiers].sort((a, b) => countsByTier[b] - countsByTier[a] || b - a)[0];
+          const otherSum = tiers.filter(cr => cr !== primaryTier).reduce((a, cr) => a + countsByTier[cr], 0);
+          const minPrimary = 1;
+          countsByTier[primaryTier] = Math.max(minPrimary, Math.min(12 - otherSum, requestedTotal - otherSum));
+        }
+
+        // Cap total at 12 blocks (A..L)
+        let totalSum = tiers.reduce((a, cr) => a + countsByTier[cr], 0);
+        while (totalSum > 12) {
+          const biggest = [...tiers].sort((a, b) => countsByTier[b] - countsByTier[a])[0];
+          if (countsByTier[biggest] <= 1) break;
+          countsByTier[biggest]--;
+          totalSum--;
+        }
+
+        const blockDefs = [];
+        tiers.forEach(cr => {
+          const cnt = countsByTier[cr];
+          for (let i = 0; i < cnt; i++) {
+            const idx = blockDefs.length;
+            blockDefs.push({
+              idx,
+              letter: BLOCK_LETTERS[idx] || String(idx + 1),
+              credits: cr,
+              isArtOnly: (slots || []).filter(sl => sl.credits === cr).every(sl => getSubjectInfo(sl.name).group === '예술')
+            });
+          }
+        });
+        return { blockDefs, tiers, countsByTier };
+      }
+
       function getSemStudentChoicesList(sem) {
         return (state.submissions || []).map((stu, idx) => {
           const bySem = getStudentSemCoursesMap(stu);
@@ -5174,10 +5314,10 @@ function doGet(e) {
         });
       }
 
-      // Exact maximum bipartite matching (student's chosen courses -> distinct blocks)
+      // Fast bipartite matching used inside block-layout optimization search
       function evalStudentBlockMatch(chosenCourses, courseToBlocks, blockCount) {
         const m = chosenCourses.length;
-        if (m === 0) return { matched: 0, conflicts: 0, conflictBlocks: [] };
+        if (m === 0) return { matched: 0, conflicts: 0 };
         const blockOwner = new Array(blockCount).fill(-1);
 
         function dfs(u, visited) {
@@ -5196,59 +5336,29 @@ function doGet(e) {
         }
 
         let matched = 0;
-        const unmatchedIdx = [];
         for (let u = 0; u < m; u++) {
           const visited = new Array(blockCount).fill(false);
           if (dfs(u, visited)) matched++;
-          else unmatchedIdx.push(u);
         }
-
-        if (matched === m) return { matched, conflicts: 0, conflictDetails: [] };
-
-        // Describe concrete colliding block(s) for teacher readability
-        const conflictDetails = [];
-        const byBlock = {};
-        chosenCourses.forEach(cn => {
-          const blks = courseToBlocks[cn] || [];
-          if (blks.length === 1) {
-            const b = blks[0];
-            if (!byBlock[b]) byBlock[b] = [];
-            byBlock[b].push(cn);
-          }
-        });
-        Object.entries(byBlock).forEach(([b, arr]) => {
-          if (arr.length >= 2) {
-            conflictDetails.push({ block: Number(b), courses: arr });
-          }
-        });
-        if (!conflictDetails.length) {
-          const stuckCourses = unmatchedIdx.map(i => chosenCourses[i]);
-          const relatedBlocks = [...new Set(stuckCourses.flatMap(cn => courseToBlocks[cn] || []))];
-          relatedBlocks.forEach(b => {
-            const cInB = chosenCourses.filter(cn => (courseToBlocks[cn] || []).includes(b));
-            if (cInB.length >= 2) conflictDetails.push({ block: b, courses: cInB });
-          });
-        }
-        return { matched, conflicts: m - matched, conflictDetails };
+        return { matched, conflicts: m - matched };
       }
 
-      function evaluateBlockPlan(sem, blockCount, assignments, slots, stuList) {
+      function evaluateBlockPlan(sem, blockDefs, assignments, slots, stuList, classSize) {
+        const blockCount = blockDefs.length;
         const courseToBlocks = {};
         const blockLoads = new Array(blockCount).fill(0);
-        const blockConflictCounts = new Array(blockCount).fill(0);
+        const courseBlockCount = {};
         slots.forEach(sl => {
           const b = assignments[sl.id];
           if (b === undefined || b < 0 || b >= blockCount) return;
           if (!courseToBlocks[sl.name]) courseToBlocks[sl.name] = [];
           if (!courseToBlocks[sl.name].includes(b)) courseToBlocks[sl.name].push(b);
           blockLoads[b] += sl.approxLoad;
+          courseBlockCount[sl.name] = (courseBlockCount[sl.name] || 0) + 1;
         });
 
-        let conflictStudents = 0;
-        let totalConflictEdges = 0;
-        const conflictList = [];
-        let activeStudents = 0;
-
+        let conflictStudents = 0, totalConflictEdges = 0, activeStudents = 0;
+        const singleSlotDemand = {};
         stuList.forEach(item => {
           if (!item.courses.length) return;
           activeStudents++;
@@ -5256,16 +5366,10 @@ function doGet(e) {
           if (res.conflicts > 0) {
             conflictStudents++;
             totalConflictEdges += res.conflicts;
-            res.conflictDetails.forEach(cd => {
-              if (cd.block >= 0 && cd.block < blockCount) blockConflictCounts[cd.block]++;
-            });
-            conflictList.push({ stu: item.stu, idx: item.idx, conflicts: res.conflicts, details: res.conflictDetails });
           }
         });
 
-        const avgLoad = blockLoads.reduce((a, b) => a + b, 0) / Math.max(1, blockCount);
-        const loadSpread = blockLoads.reduce((a, x) => a + Math.abs(x - avgLoad), 0);
-        // Penalize same-subject multiple sections placed in the same block
+        // Penalize same-subject multiple sections placed in the same block (causes artificial over-capacity / wasted section!)
         let sameSubjDupPenalty = 0;
         const secTrack = {};
         slots.forEach(sl => {
@@ -5275,13 +5379,256 @@ function doGet(e) {
           secTrack[k] = true;
         });
 
-        const score = conflictStudents * 100000 + totalConflictEdges * 2000 + sameSubjDupPenalty * 500 + Math.round(loadSpread);
-        return { activeStudents, conflictStudents, totalConflictEdges, conflictList, blockLoads, blockConflictCounts, score };
+        // Spread load within each credit tier
+        const tierGroups = {};
+        blockDefs.forEach(bd => {
+          if (!tierGroups[bd.credits]) tierGroups[bd.credits] = [];
+          tierGroups[bd.credits].push(blockLoads[bd.idx]);
+        });
+        let loadSpread = 0;
+        Object.values(tierGroups).forEach(arr => {
+          const avg = arr.reduce((a, b) => a + b, 0) / Math.max(1, arr.length);
+          loadSpread += arr.reduce((a, x) => a + Math.abs(x - avg), 0);
+        });
+
+        // Soft penalty if any block's approximate load wildly exceeds classSize * active slots
+        let overCapRisk = 0;
+        slots.forEach(sl => {
+          if (sl.totalSections === 1 && sl.totalDemand > classSize) overCapRisk += (sl.totalDemand - classSize);
+        });
+
+        const score = conflictStudents * 100000 + totalConflictEdges * 2000 + sameSubjDupPenalty * 800 + overCapRisk * 50 + Math.round(loadSpread);
+        return { activeStudents, conflictStudents, totalConflictEdges, blockLoads, score };
       }
 
-      function optimizeBlockPlanForSem(sem, blockCount, slots, stuList) {
-        if (!slots.length) return {};
-        // Build co-selection pair weight map for smart greedy initialization
+      // Deterministic 3-Stage Conflict-First + Flexible Multi-Section Student Allocation (Credit-Tier Aware)
+      function matchStudentToSectionSlots(chosenCourses, courseToSlots, assignments, blockCount, slotLoads, opts = {}) {
+        const m = chosenCourses.length;
+        if (m === 0) return { matched: 0, conflicts: 0, byBlock: {}, courseToSlot: {}, unmatchedCourses: [] };
+
+        const forced = opts.forced || null;
+        const candsByIdx = chosenCourses.map(cn => {
+          let list = (courseToSlots[cn] || []).filter(sl => {
+            const b = assignments[sl.id];
+            return b !== undefined && b >= 0 && b < blockCount;
+          });
+          if (forced && forced.courseName === cn) {
+            list = list.filter(sl => sl.id === forced.slotId);
+          }
+          return [...list].sort((a, b) => (slotLoads[a.id] || 0) - (slotLoads[b.id] || 0) || a.section - b.section);
+        });
+
+        const order = chosenCourses.map((_, i) => i).sort((a, b) => candsByIdx[a].length - candsByIdx[b].length || a - b);
+        const blockOwner = new Array(blockCount).fill(null);
+
+        function dfs(u, visited) {
+          const cands = candsByIdx[u];
+          for (let i = 0; i < cands.length; i++) {
+            const sl = cands[i];
+            const b = assignments[sl.id];
+            if (b === undefined || b < 0 || b >= blockCount || visited[b]) continue;
+            visited[b] = true;
+            if (!blockOwner[b] || dfs(blockOwner[b].u, visited)) {
+              blockOwner[b] = { u, slot: sl };
+              return true;
+            }
+          }
+          return false;
+        }
+
+        let matched = 0;
+        const matchedFlags = new Array(m).fill(false);
+        for (let k = 0; k < order.length; k++) {
+          const u = order[k];
+          const visited = new Array(blockCount).fill(false);
+          if (dfs(u, visited)) {
+            matched++;
+            matchedFlags[u] = true;
+          }
+        }
+
+        const byBlock = {};
+        const courseToSlot = {};
+        for (let b = 0; b < blockCount; b++) {
+          if (blockOwner[b]) {
+            const { u, slot } = blockOwner[b];
+            byBlock[b] = slot;
+            courseToSlot[chosenCourses[u]] = slot;
+          }
+        }
+        const unmatchedCourses = chosenCourses.filter((_, i) => !matchedFlags[i]);
+        return { matched, conflicts: m - matched, byBlock, courseToSlot, unmatchedCourses };
+      }
+
+      function computeDetailedBlockAllocation(sem, blockDefs, tiers, countsByTier, assignments, slots, stuList, classSize) {
+        const blockCount = blockDefs.length;
+        const courseToSlots = {};
+        const slotLoads = {};
+        const slotRosters = {};
+        slots.forEach(sl => {
+          slotLoads[sl.id] = 0;
+          slotRosters[sl.id] = [];
+          const b = assignments[sl.id];
+          if (b !== undefined && b >= 0 && b < blockCount) {
+            if (!courseToSlots[sl.name]) courseToSlots[sl.name] = [];
+            courseToSlots[sl.name].push(sl);
+          }
+        });
+
+        // Stage 1: Tightest students first (fewest multi-section options -> guaranteed conflict-free anchor)
+        const activeItems = stuList
+          .filter(it => it.courses.length > 0)
+          .map(it => {
+            const flex = it.courses.reduce((sum, cn) => sum + Math.max(0, ((courseToSlots[cn] || []).length) - 1), 0);
+            return { ...it, flex };
+          })
+          .sort((a, b) => a.flex - b.flex || b.courses.length - a.courses.length || String(a.stu.num || '').localeCompare(String(b.stu.num || ''), 'ko', { numeric: true }));
+
+        const stuMatchMap = new Map();
+        activeItems.forEach(item => {
+          const res = matchStudentToSectionSlots(item.courses, courseToSlots, assignments, blockCount, slotLoads);
+          stuMatchMap.set(item.idx, res);
+          Object.values(res.courseToSlot).forEach(sl => { slotLoads[sl.id] = (slotLoads[sl.id] || 0) + 1; });
+        });
+
+        // Stage 2: Global conflict-free load balancing across multi-section courses (allows 16:14 whenever needed to keep 0 conflicts!)
+        const multiCourses = Object.entries(courseToSlots).filter(([, arr]) => arr.length >= 2).map(([cn]) => cn);
+        const calcVarianceScore = () => Object.values(slotLoads).reduce((sum, v) => sum + v * v, 0);
+
+        if (multiCourses.length > 0) {
+          for (let pass = 0; pass < 6; pass++) {
+            let movedAny = false;
+            for (let ci = 0; ci < multiCourses.length; ci++) {
+              const cName = multiCourses[ci];
+              const cSlots = courseToSlots[cName];
+
+              for (let guard = 0; guard < activeItems.length; guard++) {
+                const sortedSlots = [...cSlots].sort((a, b) => (slotLoads[b.id] || 0) - (slotLoads[a.id] || 0) || a.section - b.section);
+                const heaviest = sortedSlots[0];
+                const lightest = sortedSlots[sortedSlots.length - 1];
+                if ((slotLoads[heaviest.id] || 0) - (slotLoads[lightest.id] || 0) < 2) break;
+
+                let movedOne = false;
+                for (let si = 0; si < activeItems.length; si++) {
+                  const item = activeItems[si];
+                  const curRes = stuMatchMap.get(item.idx);
+                  if (!curRes || !curRes.courseToSlot[cName] || curRes.courseToSlot[cName].id !== heaviest.id) continue;
+
+                  const oldSq = calcVarianceScore();
+                  const curHeld = Object.values(curRes.courseToSlot);
+                  curHeld.forEach(sl => { slotLoads[sl.id]--; });
+
+                  const targetLightSlots = sortedSlots
+                    .filter(sl => (slotLoads[sl.id] || 0) <= (slotLoads[heaviest.id] || 0) - 1)
+                    .reverse();
+
+                  let bestNewRes = null;
+                  let bestNewSq = oldSq;
+
+                  for (let ti = 0; ti < targetLightSlots.length; ti++) {
+                    const tSlot = targetLightSlots[ti];
+                    const candRes = matchStudentToSectionSlots(item.courses, courseToSlots, assignments, blockCount, slotLoads, {
+                      forced: { courseName: cName, slotId: tSlot.id }
+                    });
+                    if (candRes.matched === curRes.matched) {
+                      const candHeld = Object.values(candRes.courseToSlot);
+                      candHeld.forEach(sl => { slotLoads[sl.id]++; });
+                      const candSq = calcVarianceScore();
+                      candHeld.forEach(sl => { slotLoads[sl.id]--; });
+                      if (candSq < bestNewSq) {
+                        bestNewSq = candSq;
+                        bestNewRes = candRes;
+                      }
+                    }
+                  }
+
+                  if (bestNewRes) {
+                    Object.values(bestNewRes.courseToSlot).forEach(sl => { slotLoads[sl.id]++; });
+                    stuMatchMap.set(item.idx, bestNewRes);
+                    movedOne = true;
+                    movedAny = true;
+                    break;
+                  } else {
+                    curHeld.forEach(sl => { slotLoads[sl.id]++; });
+                  }
+                }
+                if (!movedOne) break;
+              }
+            }
+            if (!movedAny) break;
+          }
+        }
+
+        // Stage 3: Assemble exact section rosters, block actual loads, over-capacity alerts & conflict explanations
+        const blockActualLoads = new Array(blockCount).fill(0);
+        const blockConflictCounts = new Array(blockCount).fill(0);
+        const conflictList = [];
+        const studentAllocations = [];
+        let conflictStudents = 0, totalConflictEdges = 0;
+
+        const sortedStuList = [...stuList].sort((a, b) => String(a.stu.num || '').localeCompare(String(b.stu.num || ''), 'ko', { numeric: true }));
+        sortedStuList.forEach(item => {
+          const res = stuMatchMap.get(item.idx) || { matched: 0, conflicts: 0, byBlock: {}, courseToSlot: {}, unmatchedCourses: [] };
+          Object.entries(res.byBlock).forEach(([bStr, sl]) => {
+            const b = Number(bStr);
+            if (slotRosters[sl.id]) slotRosters[sl.id].push({ stu: item.stu, idx: item.idx, blockIdx: b });
+            if (b >= 0 && b < blockCount) blockActualLoads[b]++;
+          });
+
+          const details = [];
+          if (res.conflicts > 0) {
+            conflictStudents++;
+            totalConflictEdges += res.conflicts;
+            const bySingleBlk = {};
+            item.courses.forEach(cn => {
+              const blks = [...new Set((courseToSlots[cn] || []).map(sl => assignments[sl.id]))];
+              if (blks.length === 1) {
+                const b = blks[0];
+                if (!bySingleBlk[b]) bySingleBlk[b] = [];
+                bySingleBlk[b].push(cn);
+              }
+            });
+            Object.entries(bySingleBlk).forEach(([b, arr]) => {
+              if (arr.length >= 2) details.push({ block: Number(b), courses: arr });
+            });
+            if (!details.length && res.unmatchedCourses.length) {
+              const relBlks = [...new Set(res.unmatchedCourses.flatMap(cn => (courseToSlots[cn] || []).map(sl => assignments[sl.id])))];
+              relBlks.forEach(b => {
+                const cInB = item.courses.filter(cn => (courseToSlots[cn] || []).some(sl => assignments[sl.id] === b));
+                if (cInB.length >= 2) details.push({ block: b, courses: cInB });
+              });
+            }
+            details.forEach(cd => {
+              if (cd.block >= 0 && cd.block < blockCount) blockConflictCounts[cd.block]++;
+            });
+            conflictList.push({ stu: item.stu, idx: item.idx, conflicts: res.conflicts, details, unmatchedCourses: res.unmatchedCourses });
+          }
+
+          studentAllocations.push({
+            stu: item.stu,
+            idx: item.idx,
+            courses: item.courses,
+            byBlock: res.byBlock,
+            courseToSlot: res.courseToSlot,
+            unmatchedCourses: res.unmatchedCourses,
+            conflicts: res.conflicts,
+            details
+          });
+        });
+
+        const overCapSlots = slots.filter(sl => (slotRosters[sl.id] || []).length > classSize);
+        return {
+          sem, blockDefs, tiers, countsByTier, blockCount, classSize, slots, assignments, courseToSlots,
+          activeStudents: activeItems.length,
+          conflictStudents, totalConflictEdges, conflictList,
+          slotRosters, blockActualLoads, blockConflictCounts,
+          overCapSlots, studentAllocations
+        };
+      }
+
+      function optimizeBlockPlanForSem(sem, blockDefs, slots, stuList, classSize) {
+        if (!slots.length || !blockDefs.length) return {};
+        const blockCount = blockDefs.length;
         const coW = {};
         stuList.forEach(item => {
           const arr = item.courses;
@@ -5294,6 +5641,13 @@ function doGet(e) {
           }
         });
 
+        // Allowed blocks per credit tier (strictly same weekly hours!)
+        const allowedByCred = {};
+        blockDefs.forEach(bd => {
+          if (!allowedByCred[bd.credits]) allowedByCred[bd.credits] = [];
+          allowedByCred[bd.credits].push(bd.idx);
+        });
+
         let bestAssign = null;
         let bestScore = Infinity;
 
@@ -5302,7 +5656,6 @@ function doGet(e) {
           if (trial === 0) {
             order.sort((a, b) => b.totalDemand - a.totalDemand);
           } else {
-            // Weighted shuffle preserving heavy courses mostly near front
             order.sort((a, b) => (b.totalDemand + Math.random() * 8) - (a.totalDemand + Math.random() * 8));
           }
 
@@ -5311,11 +5664,13 @@ function doGet(e) {
           const blkCourses = Array.from({ length: blockCount }, () => []);
 
           order.forEach(sl => {
-            let chosenB = 0, minCost = Infinity;
-            for (let b = 0; b < blockCount; b++) {
+            const cands = allowedByCred[sl.credits] || [0];
+            let chosenB = cands[0], minCost = Infinity;
+            for (let ci = 0; ci < cands.length; ci++) {
+              const b = cands[ci];
               let cost = blkLoads[b] * 0.25;
               blkCourses[b].forEach(otherName => {
-                if (otherName === sl.name) cost += 500; // Spread multi-section of same subject
+                if (otherName === sl.name) cost += 600;
                 else cost += (coW[`${sl.name}|${otherName}`] || 0) * 12;
               });
               if (cost < minCost) { minCost = cost; chosenB = b; }
@@ -5325,18 +5680,20 @@ function doGet(e) {
             blkCourses[chosenB].push(sl.name);
           });
 
-          // Fast local search: single-slot move improvement
-          let curEval = evaluateBlockPlan(sem, blockCount, assign, slots, stuList);
+          let curEval = evaluateBlockPlan(sem, blockDefs, assign, slots, stuList, classSize);
           for (let pass = 0; pass < 3 && curEval.conflictStudents > 0; pass++) {
             let improved = false;
             for (let i = 0; i < order.length; i++) {
               const sl = order[i];
+              const cands = allowedByCred[sl.credits] || [0];
+              if (cands.length <= 1) continue;
               const origB = assign[sl.id];
               let bestB = origB;
-              for (let b = 0; b < blockCount; b++) {
+              for (let ci = 0; ci < cands.length; ci++) {
+                const b = cands[ci];
                 if (b === origB) continue;
                 assign[sl.id] = b;
-                const ev = evaluateBlockPlan(sem, blockCount, assign, slots, stuList);
+                const ev = evaluateBlockPlan(sem, blockDefs, assign, slots, stuList, classSize);
                 if (ev.score < curEval.score) {
                   curEval = ev;
                   bestB = b;
@@ -5357,32 +5714,329 @@ function doGet(e) {
         return bestAssign || {};
       }
 
+      function getDetailedBlockAllocation(sem = state.blockSem || '2-1') {
+        const classSize = Math.max(10, Number(document.getElementById('classSizeInput')?.value) || 25);
+        const slots = buildBlockSlotsForSem(sem);
+        const stuList = getSemStudentChoicesList(sem);
+        const requestedTotal = state.blockCountMap[sem] || null;
+        const { blockDefs, tiers, countsByTier } = buildBlockDefsForSem(sem, slots, requestedTotal);
+        const blockCount = blockDefs.length;
+
+        let assign = state.blockAssignments[sem];
+        const needsInit = !assign || slots.some(sl => {
+          const b = assign[sl.id];
+          return b === undefined || b < 0 || b >= blockCount || blockDefs[b].credits !== sl.credits;
+        });
+        if (needsInit && slots.length > 0) {
+          assign = optimizeBlockPlanForSem(sem, blockDefs, slots, stuList, classSize);
+          state.blockAssignments[sem] = assign;
+        }
+        assign = assign || {};
+        return computeDetailedBlockAllocation(sem, blockDefs, tiers, countsByTier, assign, slots, stuList, classSize);
+      }
+
+      // -------------------- 실제 학교 현장형: 학급(원반) 편성 기준과목 추천 엔진 --------------------
+      function packClustersIntoHomerooms(clusters, uncoveredStudents, gradeClasses) {
+        // clusters: [{ label, course, credits, students: [sa, ...] }]
+        const totalStudents = clusters.reduce((a, c) => a + c.students.length, 0) + uncoveredStudents.length;
+        if (totalStudents === 0) return [];
+        const nRooms = Math.max(1, Math.min(gradeClasses, totalStudents));
+        const targetSize = totalStudents / nRooms;
+
+        // Build ordered student list grouped by anchor label so identical-anchor students stay together in the same homeroom!
+        const sortedClusters = [...clusters].sort((a, b) => b.students.length - a.students.length || a.label.localeCompare(b.label, 'ko'));
+        const ordered = [];
+        sortedClusters.forEach(cl => {
+          cl.students.forEach(sa => ordered.push({ sa, anchor: cl.label, credits: cl.credits, isCovered: true }));
+        });
+        uncoveredStudents.forEach(sa => ordered.push({ sa, anchor: '미선택(혼합)', credits: 0, isCovered: false }));
+
+        // Allocate homeroom counts proportionally when #clusters <= nRooms, else pack smoothly by targetSize
+        const rooms = Array.from({ length: nRooms }, (_, i) => ({ roomNo: i + 1, items: [] }));
+        if (sortedClusters.length > 0 && sortedClusters.length <= nRooms && uncoveredStudents.length === 0) {
+          // Exact proportional apportionment (largest remainder) -> 100% pure single-subject homerooms!
+          const quotas = sortedClusters.map(cl => {
+            const raw = (cl.students.length / totalStudents) * nRooms;
+            const base = Math.max(1, Math.floor(raw));
+            return { cl, base, rem: raw - Math.floor(raw) };
+          });
+          let sumBase = quotas.reduce((a, q) => a + q.base, 0);
+          while (sumBase > nRooms) {
+            const big = quotas.filter(q => q.base > 1).sort((a, b) => b.base - a.base || a.rem - b.rem)[0];
+            if (!big) break;
+            big.base--; sumBase--;
+          }
+          while (sumBase < nRooms) {
+            const top = [...quotas].sort((a, b) => b.rem - a.rem)[0];
+            top.base++; sumBase++; top.rem = -1;
+          }
+          let rCursor = 0;
+          quotas.forEach(q => {
+            const k = q.base;
+            q.cl.students.forEach((sa, idx) => {
+              const targetR = rCursor + (idx % k);
+              rooms[targetR].items.push({ sa, anchor: q.cl.label, credits: q.cl.credits, isCovered: true });
+            });
+            rCursor += k;
+          });
+        } else {
+          // Balanced sequential packing preserving cluster contiguity
+          let cursor = 0;
+          for (let r = 0; r < nRooms; r++) {
+            const remainRooms = nRooms - r;
+            const remainStu = ordered.length - cursor;
+            const take = Math.ceil(remainStu / remainRooms);
+            rooms[r].items = ordered.slice(cursor, cursor + take);
+            cursor += take;
+          }
+        }
+
+        // Summarize each homeroom
+        return rooms.filter(r => r.items.length > 0).map(r => {
+          const freq = {};
+          let coveredCnt = 0;
+          r.items.forEach(it => {
+            if (it.isCovered) coveredCnt++;
+            freq[it.anchor] = (freq[it.anchor] || 0) + 1;
+          });
+          const topEntries = Object.entries(freq).sort((a, b) => b[1] - a[1]);
+          const dominantLabel = topEntries[0] ? topEntries[0][0] : '혼합';
+          const dominantCnt = topEntries[0] ? topEntries[0][1] : 0;
+          const isPure = topEntries.length === 1 && dominantLabel !== '미선택(혼합)';
+          const summary = topEntries.slice(0, 2).map(([k, v]) => `${k}(${v})`).join('·') + (topEntries.length > 2 ? ` 외` : '');
+          return { roomNo: r.roomNo, items: r.items, size: r.items.length, dominantLabel, dominantCnt, isPure, summary, coveredCnt };
+        });
+      }
+
+      function evaluateAnchorStrategy(id, title, badge, desc, clusters, uncovered, alloc, gradeClasses, noteBuilder) {
+        const totalStu = alloc.studentAllocations.length;
+        if (totalStu === 0) return null;
+        const coveredCnt = totalStu - uncovered.length;
+        const coveragePct = Math.round((coveredCnt / totalStu) * 100);
+        const rooms = packClustersIntoHomerooms(clusters, uncovered, gradeClasses);
+
+        // Compute realistic homeroom-stay hours (이동수업 절감 시수) & purity
+        let totalElecStuHours = 0;
+        let savedStuHours = 0;
+        let pureRoomCount = 0;
+        const roomSizes = rooms.map(r => r.size);
+
+        rooms.forEach(r => {
+          if (r.isPure) pureRoomCount++;
+          // Dominant subject(s) in this homeroom that >=75% of students share -> can be taught in homeroom with minimal/zero movement
+          const subjCnt = {};
+          const subjCred = {};
+          r.items.forEach(it => {
+            it.sa.courses.forEach(cn => {
+              subjCnt[cn] = (subjCnt[cn] || 0) + 1;
+              const sl = it.sa.courseToSlot[cn];
+              subjCred[cn] = (sl && sl.credits) || getSubjectInfo(cn).credits || 3;
+              totalElecStuHours += subjCred[cn];
+            });
+          });
+          // Count hours saved by the homeroom's primary anchor subject (exact match with room's dominant anchor or pure block)
+          r.items.forEach(it => {
+            if (it.isCovered && it.anchor === r.dominantLabel && (r.dominantCnt / Math.max(1, r.size)) >= 0.7) {
+              savedStuHours += (it.credits || 3);
+            }
+          });
+        });
+
+        const moveReductionPct = totalElecStuHours > 0 ? Math.round((savedStuHours / totalElecStuHours) * 100) : 0;
+        const pureRatio = rooms.length ? Math.round((pureRoomCount / rooms.length) * 100) : 0;
+        const minRoom = roomSizes.length ? Math.min(...roomSizes) : 0;
+        const maxRoom = roomSizes.length ? Math.max(...roomSizes) : 0;
+        const avgRoom = totalStu / Math.max(1, rooms.length);
+        const imbalance = avgRoom > 0 ? Math.round(((maxRoom - minRoom) / avgRoom) * 20) : 0;
+
+        // Composite score: Coverage (essential!) + Movement reduction + Pure homeroom ratio - Class size imbalance
+        const score = Math.round(coveragePct * 0.50 + moveReductionPct * 1.45 + pureRatio * 0.25 - imbalance);
+        const rationale = noteBuilder({ coveragePct, moveReductionPct, pureRoomCount, totalRooms: rooms.length, clusters, uncovered });
+
+        return {
+          id, title, badge, desc,
+          coveragePct, coveredCnt, totalStu,
+          moveReductionPct, pureRoomCount, totalRooms: rooms.length,
+          minRoom, maxRoom, rooms, clusters, score, rationale
+        };
+      }
+
+      function computeHomeroomAnchorRecommendations(sem, alloc) {
+        const gradeClasses = getEffectiveGradeClassCount(state.submissions);
+        const stuAllocs = alloc.studentAllocations.filter(sa => sa.courses.length > 0);
+        if (!stuAllocs.length) return { gradeClasses, candidates: [] };
+
+        const demandMap = buildDemandMapForSubs(state.submissions);
+        const courseDemand = (cn) => (demandMap[`${sem}|${cn}`] && demandMap[`${sem}|${cn}`].count) || 0;
+        const courseCred = (cn) => (demandMap[`${sem}|${cn}`] && demandMap[`${sem}|${cn}`].credits) || 3;
+
+        const candidates = [];
+
+        // Helper for subject-group based anchor (예술, 제2외국어/한문, 탐구, 기초)
+        function addGroupStrategy(id, title, badge, desc, filterFn, noteBuilder) {
+          const clusterMap = new Map();
+          const uncovered = [];
+          stuAllocs.forEach(sa => {
+            const matched = sa.courses.filter(cn => filterFn(getSubjectInfo(cn), cn));
+            if (!matched.length) {
+              uncovered.push(sa);
+              return;
+            }
+            // Pick student's most representative anchor course in this group (highest school demand -> maximizes shared homeroom!)
+            const anchorCourse = [...matched].sort((a, b) => courseDemand(b) - courseDemand(a) || a.localeCompare(b, 'ko'))[0];
+            if (!clusterMap.has(anchorCourse)) {
+              clusterMap.set(anchorCourse, { label: anchorCourse, course: anchorCourse, credits: courseCred(anchorCourse), students: [] });
+            }
+            clusterMap.get(anchorCourse).students.push(sa);
+          });
+          if (clusterMap.size === 0) return;
+          const ev = evaluateAnchorStrategy(id, title, badge, desc, [...clusterMap.values()], uncovered, alloc, gradeClasses, noteBuilder);
+          if (ev) candidates.push(ev);
+        }
+
+        // 1. 예술 선택 기준 (음악·미술 등)
+        addGroupStrategy(
+          'art', '예술 선택 기준 (음악·미술)', '예술 교과',
+          '음악·미술 등 예술 선택과목별로 원반을 나눕니다.',
+          (info) => info.group === '예술',
+          ({ coveragePct, pureRoomCount, totalRooms }) => coveragePct >= 95
+            ? `전교생 ${coveragePct}%가 1과목씩 선택해 중복 없이 깔끔하게 분할되며, 예술 시간 이동수업이 완전히 사라집니다.`
+            : `예술 과목 선택자가 ${coveragePct}%로 일부 학생만 해당합니다. 전교생 필수 예술 선택군 학기(3학년 등)에서 가장 효과적입니다.`
+        );
+
+        // 2. 제2외국어/한문 기준
+        addGroupStrategy(
+          'lang', '제2외국어 · 한문 기준', '외국어·한문',
+          '중국어·일본어·한문 등 제2외국어 선택별로 원반을 편성합니다.',
+          (info) => info.group === '제2외국어/한문',
+          ({ coveragePct }) => coveragePct >= 85
+            ? `대부분 학생(${coveragePct}%)이 제2외국어를 선택해 언어별 반 편성과 원어민·회화 수업 운영에 매우 유리합니다.`
+            : `제2외국어 선택자가 ${coveragePct}%에 그쳐 단독 기준보다는 탐구·블록 기준과 병행하는 편이 현실적입니다.`
+        );
+
+        // 3. 탐구(과학·사회) 핵심과목 기준
+        addGroupStrategy(
+          'inquiry', '탐구(과학·사회) 핵심 기준', '진로·계열',
+          '물리·화학·생명·경제·세계사 등 대표 탐구 과목별로 진로 결이 같은 학생을 모읍니다.',
+          (info) => info.group === '과학' || info.group === '사회',
+          ({ coveragePct, moveReductionPct }) => `탐구 선택자(${coveragePct}%)를 진로 계열별로 묶어 이동수업을 약 ${moveReductionPct}% 줄이고, 담임 진로상담·세특 지도 효율을 높일 수 있습니다.`
+        );
+
+        // 4. 기초(국·영·수) 선택과목 기준
+        addGroupStrategy(
+          'basic', '기초(국·영·수) 선택 기준', '국·영·수',
+          '기하·미적분Ⅱ·확률과 통계·화법과 언어 등 국·영·수 선택과목으로 반을 나눕니다.',
+          (info) => info.group === '국어' || info.group === '수학' || info.group === '영어',
+          ({ coveragePct }) => coveragePct >= 80
+            ? `국·영·수 핵심 선택 참여율(${coveragePct}%)이 높아 수능·내신 수준별 원반 운영에 적합합니다.`
+            : `이 학기 국·영·수 선택 비율이 ${coveragePct}%로 낮아 학교지정(공통) 과목 위주 학기에는 효과가 제한적입니다.`
+        );
+
+        // 5. 최적 이동블록(조) 기준 (예: A조 원반 고정) — 실제 고교학점제에서 가장 강력한 만능 전략!
+        let bestBlockDef = null;
+        let bestBlockScore = -1;
+        alloc.blockDefs.forEach(bd => {
+          const load = alloc.blockActualLoads[bd.idx] || 0;
+          const bSlots = alloc.slots.filter(sl => alloc.assignments[sl.id] === bd.idx);
+          if (!bSlots.length || load === 0) return;
+          // Prefer high-credit (3학점) blocks with highest student coverage & reasonable slot count
+          const s = (load / stuAllocs.length) * 100 + bd.credits * 10 - Math.abs(bSlots.length - gradeClasses) * 4;
+          if (s > bestBlockScore) { bestBlockScore = s; bestBlockDef = bd; }
+        });
+
+        if (bestBlockDef) {
+          const bIdx = bestBlockDef.idx;
+          const clusterMap = new Map();
+          const uncovered = [];
+          stuAllocs.forEach(sa => {
+            const sl = sa.byBlock[bIdx];
+            if (!sl) { uncovered.push(sa); return; }
+            const key = sl.totalSections > 1 ? `${sl.name}(${sl.section}반)` : sl.name;
+            if (!clusterMap.has(key)) {
+              clusterMap.set(key, { label: key, course: sl.name, credits: sl.credits, students: [] });
+            }
+            clusterMap.get(key).students.push(sa);
+          });
+          const ev = evaluateAnchorStrategy(
+            `block_${bIdx}`,
+            `${bestBlockDef.letter}조 블록 고정 기준 (${bestBlockDef.credits}학점)`,
+            '이동블록 연동',
+            `현재 편성된 ${bestBlockDef.letter}조 배정 과목별로 원반을 편성해 ${bestBlockDef.letter}조 시간 이동수업을 없앱니다.`,
+            [...clusterMap.values()], uncovered, alloc, gradeClasses,
+            ({ coveragePct, moveReductionPct }) => `${bestBlockDef.letter}조는 학생 간 중복 선택이 0건(${coveragePct}% 참여)이므로, 이 조를 원반으로 묶으면 주당 ${bestBlockDef.credits}시수(약 ${moveReductionPct}%)의 이동수업을 즉시 제거할 수 있습니다.`
+          );
+          if (ev) candidates.push(ev);
+        }
+
+        candidates.sort((a, b) => b.score - a.score || b.coveragePct - a.coveragePct);
+        return { gradeClasses, candidates };
+      }
+
+      window.exportHomeroomDraftCSV = function (anchorId) {
+        const sem = state.blockSem || '2-1';
+        const alloc = getDetailedBlockAllocation(sem);
+        const { candidates } = computeHomeroomAnchorRecommendations(sem, alloc);
+        const target = candidates.find(c => c.id === anchorId);
+        if (!target) { showToast('해당 원반 편성 기준을 찾지 못했습니다.', true); return; }
+
+        const header = ['학교명', '학기', '편성기준', '추천원반', '원반기준과목', '기존반', '학번', '성명', '희망학과', `${sem} 선택과목`];
+        const rows = [];
+        target.rooms.forEach(r => {
+          r.items.forEach(it => {
+            const sa = it.sa;
+            rows.push([
+              csvSafe(state.school.schoolName), csvSafe(sem), csvSafe(target.title),
+              csvSafe(`${sem[0]}-${r.roomNo}반(안)`), csvSafe(it.anchor),
+              csvSafe(extractClassLabel(sa.stu.num)), csvSafe(sa.stu.num), csvSafe(sa.stu.name),
+              csvSafe((sa.stu.majors || []).join(', ')), csvSafe(sa.courses.join(' / '))
+            ].join(','));
+          });
+        });
+        const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `학점나침반_${state.school.schoolName}_${sem}_원반편성초안_${target.badge}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`[${target.title}] 기준 원반 편성 초안 CSV가 다운로드되었습니다.`);
+      };
+
       window.setBlockSem = function (sem) {
         state.blockSem = sem;
         renderBlockSubTab();
       };
 
+      window.setBlockDetailTab = function (tab) {
+        state.blockDetailTab = tab;
+        renderBlockSubTab();
+      };
+
       window.onBlockCountChange = function (val) {
         const sem = state.blockSem || '2-1';
-        const n = Math.max(2, Math.min(10, parseInt(val, 10) || 5));
+        const n = Math.max(2, Math.min(12, parseInt(val, 10) || 5));
         state.blockCountMap[sem] = n;
+        const classSize = Math.max(10, Number(document.getElementById('classSizeInput')?.value) || 25);
         const slots = buildBlockSlotsForSem(sem);
         const stuList = getSemStudentChoicesList(sem);
-        state.blockAssignments[sem] = optimizeBlockPlanForSem(sem, n, slots, stuList);
+        const { blockDefs } = buildBlockDefsForSem(sem, slots, n);
+        state.blockAssignments[sem] = optimizeBlockPlanForSem(sem, blockDefs, slots, stuList, classSize);
         renderBlockSubTab();
         scheduleAutoSave();
       };
 
       window.runAutoBlockOptimize = function () {
         const sem = state.blockSem || '2-1';
-        const blockCount = state.blockCountMap[sem] || getDefaultBlockCountForSem(sem);
+        const classSize = Math.max(10, Number(document.getElementById('classSizeInput')?.value) || 25);
         const slots = buildBlockSlotsForSem(sem);
         const stuList = getSemStudentChoicesList(sem);
-        state.blockAssignments[sem] = optimizeBlockPlanForSem(sem, blockCount, slots, stuList);
-        const ev = evaluateBlockPlan(sem, blockCount, state.blockAssignments[sem], slots, stuList);
+        const { blockDefs } = buildBlockDefsForSem(sem, slots, state.blockCountMap[sem] || null);
+        state.blockAssignments[sem] = optimizeBlockPlanForSem(sem, blockDefs, slots, stuList, classSize);
+        const alloc = getDetailedBlockAllocation(sem);
         renderBlockSubTab();
         scheduleAutoSave();
-        showToast(`${SEM_LABELS[sem]} ${blockCount}개 조 자동 배정 완료! (충돌 학생 ${ev.conflictStudents}명 / 전체 ${ev.activeStudents}명)`);
+        showToast(`${SEM_LABELS[sem]} ${alloc.blockCount}개 조 자동 배정 완료! (충돌 학생 ${alloc.conflictStudents}명 / 전체 ${alloc.activeStudents}명)`);
       };
 
       window.moveBlockSlot = function (slotId, newBlockIdx) {
@@ -5393,13 +6047,112 @@ function doGet(e) {
         scheduleAutoSave();
       };
 
+      window.openBlockSlotRosterModal = function (slotId) {
+        const sem = state.blockSem || '2-1';
+        const alloc = getDetailedBlockAllocation(sem);
+        const sl = alloc.slots.find(x => x.id === slotId);
+        if (!sl) return;
+        const bIdx = alloc.assignments[sl.id];
+        const bd = alloc.blockDefs[bIdx] || { letter: String(bIdx + 1), credits: sl.credits };
+        const roster = alloc.slotRosters[sl.id] || [];
+        const isOver = roster.length > alloc.classSize;
+        const info = getSubjectInfo(sl.name);
+        const siblings = (alloc.courseToSlots[sl.name] || []).filter(other => other.id !== sl.id);
+        const siblingTxt = siblings.map(other => {
+          const ob = (alloc.blockDefs[alloc.assignments[other.id]] || {}).letter || '';
+          return `${other.section}/${other.totalSections}반(${ob}조): ${(alloc.slotRosters[other.id] || []).length}명`;
+        }).join(' · ');
+
+        document.getElementById('infoModalHeader').innerHTML = `
+          <div>
+            <div class="flex items-center gap-1.5 flex-wrap mb-1">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#1d1d1f] text-white">${SEM_LABELS[sem]} · ${bd.letter}조 (${bd.credits}학점)</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${GROUP_COLORS[info.group] || 'bg-slate-100'}">${info.group}</span>
+              ${isOver ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/[0.14] text-rose-700">정원 초과 (+${roster.length - alloc.classSize}명)</span>` : '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/[0.14] text-emerald-800">적정 인원</span>'}
+            </div>
+            <h3 class="text-lg font-bold text-[#1d1d1f] m-0">${escHtml(sl.name)} ${sl.totalSections > 1 ? `(${sl.section}/${sl.totalSections}반)` : '(단일분반)'} 수강 명단</h3>
+          </div>
+        `;
+
+        document.getElementById('infoModalBody').innerHTML = `
+          <div class="p-3 rounded-xl soft-strip text-xs flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <strong>배정 인원: ${roster.length}명</strong> <span class="text-[#6e6e73]">(분반 기준 ${alloc.classSize}명 · 총 희망 ${sl.totalDemand}명)</span>
+              ${siblingTxt ? `<div class="text-[11px] text-[#005bb5] font-semibold mt-0.5">타 분반 배정 현황 — ${escHtml(siblingTxt)}</div>` : ''}
+            </div>
+            <button type="button" onclick="exportSlotRosterCSV('${escJsArg(sl.id)}')" class="px-3 py-1.5 btn-apple-tint text-xs shrink-0">이 분반 명단 CSV</button>
+          </div>
+          <div class="max-h-72 overflow-y-auto rounded-2xl border border-black/[0.07]">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="sticky top-0 bg-slate-50/95">
+                <tr class="text-[#6e6e73] border-b border-black/[0.08]">
+                  <th class="py-2 px-3 font-semibold">반</th>
+                  <th class="py-2 px-2 font-semibold">학번·성명</th>
+                  <th class="py-2 px-2 font-semibold">희망학과</th>
+                  <th class="py-2 px-3 text-right font-semibold">조회</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-black/[0.05] bg-white">
+                ${roster.length ? roster.map(r => `
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="py-2 px-3 text-[#6e6e73] font-medium">${escHtml(extractClassLabel(r.stu.num))}</td>
+                    <td class="py-2 px-2 font-bold text-[#1d1d1f]">${escHtml(r.stu.num)} ${escHtml(r.stu.name)}</td>
+                    <td class="py-2 px-2 text-[#424245]">${escHtml((r.stu.majors || []).slice(0, 2).join(' · ')) || '-'}</td>
+                    <td class="py-2 px-3 text-right"><button type="button" onclick="closeInfoModal(); loadSubmissionToStudentView(${r.idx});" class="text-[#0071e3] hover:underline font-semibold">설계 보기</button></td>
+                  </tr>
+                `).join('') : '<tr><td colspan="4" class="py-6 text-center text-[#86868b]">배정된 학생이 없습니다.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="closeInfoModal()" class="px-4 py-2 btn-apple-neutral text-xs">닫기</button>
+          </div>
+        `;
+        document.getElementById('infoModal').classList.add('open');
+      };
+
+      window.exportSlotRosterCSV = function (slotId) {
+        const sem = state.blockSem || '2-1';
+        const alloc = getDetailedBlockAllocation(sem);
+        const sl = alloc.slots.find(x => x.id === slotId);
+        if (!sl) return;
+        const bd = alloc.blockDefs[alloc.assignments[sl.id]] || { letter: '', credits: sl.credits };
+        const roster = alloc.slotRosters[sl.id] || [];
+        const header = ['학교명', '학기', '이동블록(조)', '시수(학점)', '과목명', '분반', '반', '학번', '성명', '희망학과'];
+        const rows = roster.map(r => [
+          csvSafe(state.school.schoolName), csvSafe(sem), csvSafe(`${bd.letter}조`), bd.credits, csvSafe(sl.name),
+          csvSafe(`${sl.section}/${sl.totalSections}반`), csvSafe(extractClassLabel(r.stu.num)),
+          csvSafe(r.stu.num), csvSafe(r.stu.name), csvSafe((r.stu.majors || []).join(', '))
+        ].join(','));
+        const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `학점나침반_${sem}_${bd.letter}조_${sl.name}_${sl.section}반_명단.csv`; a.click();
+        URL.revokeObjectURL(url);
+        showToast(`${sl.name} ${sl.section}반(${bd.letter}조) 수강 명단 CSV가 다운로드되었습니다.`);
+      };
+
       window.renderBlockSubTab = function () {
         const gridEl = document.getElementById('blockBoardGrid');
         if (!gridEl) return;
         const sem = state.blockSem || '2-1';
-        const blockCount = state.blockCountMap[sem] || getDefaultBlockCountForSem(sem);
+        const alloc = getDetailedBlockAllocation(sem);
+        const { blockDefs, tiers, countsByTier, blockCount, classSize, slots, assignments: assign } = alloc;
+
         const countInput = document.getElementById('blockCountInput');
         if (countInput) countInput.value = blockCount;
+
+        // Display credit-tier split pill when multiple credit tiers exist (e.g., 3-1: 3학점 8조 + 2학점 1조)
+        const tierPill = document.getElementById('blockCreditTierPill');
+        if (tierPill) {
+          if (tiers.length >= 2) {
+            tierPill.classList.remove('hidden');
+            tierPill.innerText = '시수별 분리: ' + tiers.map(cr => `${cr}학점 ${countsByTier[cr]}조`).join(' + ');
+          } else {
+            tierPill.classList.add('hidden');
+          }
+        }
 
         document.querySelectorAll('#blockSemBtns button').forEach(btn => {
           const active = btn.dataset.bsem === sem;
@@ -5408,70 +6161,102 @@ function doGet(e) {
             : 'px-3 py-1.5 rounded-full text-xs font-semibold bg-black/[0.05] text-[#424245] hover:bg-black/[0.09]';
         });
 
-        const slots = buildBlockSlotsForSem(sem);
-        const stuList = getSemStudentChoicesList(sem);
-
-        // Ensure every current slot has a valid block assignment (auto-optimize on first visit or when slots changed)
-        let assign = state.blockAssignments[sem];
-        const needsInit = !assign || slots.some(sl => assign[sl.id] === undefined || assign[sl.id] >= blockCount);
-        if (needsInit && slots.length > 0) {
-          assign = optimizeBlockPlanForSem(sem, blockCount, slots, stuList);
-          state.blockAssignments[sem] = assign;
-        }
-        assign = assign || {};
-
-        const ev = evaluateBlockPlan(sem, blockCount, assign, slots, stuList);
-        const okCount = Math.max(0, ev.activeStudents - ev.conflictStudents);
-        const okRate = ev.activeStudents ? Math.round((okCount / ev.activeStudents) * 100) : 100;
+        const okCount = Math.max(0, alloc.activeStudents - alloc.conflictStudents);
+        const okRate = alloc.activeStudents ? Math.round((okCount / alloc.activeStudents) * 100) : 100;
 
         // Update top subtab badge
         const bBadge = document.getElementById('aggSubBlockBadge');
         if (bBadge && slots.length > 0) {
-          if (ev.conflictStudents === 0) {
+          if (alloc.conflictStudents === 0) {
             bBadge.className = 'text-[10px] px-1.5 py-[1px] rounded-full bg-emerald-500/[0.14] text-emerald-800 font-semibold';
             bBadge.innerText = '충돌 0명';
           } else {
             bBadge.className = 'text-[10px] px-1.5 py-[1px] rounded-full bg-rose-500/[0.12] text-rose-700 font-semibold';
-            bBadge.innerText = `충돌 ${ev.conflictStudents}명`;
+            bBadge.innerText = `충돌 ${alloc.conflictStudents}명`;
           }
         }
 
         document.getElementById('blockKpiGrid').innerHTML = `
           <div class="card-surface p-4">
             <div class="text-[11px] font-medium text-[#6e6e73]">시간표 배정 충족률 (${sem})</div>
-            <div class="text-xl font-bold ${okRate === 100 ? 'text-emerald-700' : okRate >= 85 ? 'text-[#0071e3]' : 'text-rose-600'} mt-1">${okRate}% <span class="text-xs font-medium text-[#6e6e73]">(${okCount}/${ev.activeStudents}명 무충돌)</span></div>
+            <div class="text-xl font-bold ${okRate === 100 ? 'text-emerald-700' : okRate >= 85 ? 'text-[#0071e3]' : 'text-rose-600'} mt-1">${okRate}% <span class="text-xs font-medium text-[#6e6e73]">(${okCount}/${alloc.activeStudents}명 무충돌)</span></div>
           </div>
           <div class="card-surface p-4">
-            <div class="text-[11px] font-medium text-[#6e6e73]">이동수업 충돌 발생 학생</div>
-            <div class="text-xl font-bold ${ev.conflictStudents === 0 ? 'text-emerald-700' : 'text-rose-600'} mt-1">${ev.conflictStudents}명 <span class="text-xs font-medium text-[#6e6e73]">${ev.conflictStudents === 0 ? '완벽 편성 ✓' : `총 ${ev.totalConflictEdges}건 겹침`}</span></div>
+            <div class="text-[11px] font-medium text-[#6e6e73]">이동수업 충돌 · 정원 점검</div>
+            <div class="text-xl font-bold ${alloc.conflictStudents === 0 ? 'text-emerald-700' : 'text-rose-600'} mt-1">충돌 ${alloc.conflictStudents}명 <span class="text-xs font-medium ${alloc.overCapSlots.length ? 'text-amber-700' : 'text-[#6e6e73]'}">${alloc.overCapSlots.length ? `· 정원초과 ${alloc.overCapSlots.length}반` : (alloc.conflictStudents === 0 ? '· 전원 적정 ✓' : `· 총 ${alloc.totalConflictEdges}건`)}</span></div>
           </div>
           <div class="card-surface p-4">
             <div class="text-[11px] font-medium text-[#6e6e73]">개설 분반 · 이동 블록</div>
-            <div class="text-xl font-bold text-[#1d1d1f] mt-1">${slots.length}개 분반 <span class="text-xs font-medium text-[#0071e3]">→ ${blockCount}개 조 (A~${BLOCK_LETTERS[blockCount - 1]}조)</span></div>
+            <div class="text-xl font-bold text-[#1d1d1f] mt-1">${slots.length}개 분반 <span class="text-xs font-medium text-[#0071e3]">→ ${tiers.length >= 2 ? tiers.map(cr => `${cr}학점 ${countsByTier[cr]}조`).join(' + ') : `${blockCount}개 조 (A~${BLOCK_LETTERS[blockCount - 1]}조)`}</span></div>
           </div>
         `;
 
-        const minLoad = ev.blockLoads.length ? Math.min(...ev.blockLoads) : 0;
-        const maxLoad = ev.blockLoads.length ? Math.max(...ev.blockLoads) : 0;
+        // Render Homeroom Anchor Recommendation Card!
+        const hrRec = computeHomeroomAnchorRecommendations(sem, alloc);
+        const hrMetaEl = document.getElementById('homeroomAnchorMeta');
+        if (hrMetaEl) hrMetaEl.innerText = `${SEM_LABELS[sem]} · 학년 ${hrRec.gradeClasses}학급 편성 기준`;
+        const hrGridEl = document.getElementById('homeroomAnchorGrid');
+        if (hrGridEl) {
+          hrGridEl.innerHTML = hrRec.candidates.length ? hrRec.candidates.slice(0, 4).map((cand, idx) => {
+            const isTop = idx === 0;
+            const roomChips = cand.rooms.slice(0, 6).map(r => `
+              <span class="px-2 py-0.5 rounded-lg ${r.isPure ? 'bg-emerald-500/[0.12] text-emerald-900' : 'bg-white text-[#424245] border border-black/[0.06]'} text-[10.5px] font-semibold">
+                ${r.roomNo}반: ${escHtml(r.summary)}
+              </span>
+            `).join('') + (cand.rooms.length > 6 ? `<span class="text-[10.5px] text-[#6e6e73] self-center">외 ${cand.rooms.length - 6}학급</span>` : '');
+            return `
+              <div class="p-4 rounded-2xl ${isTop ? 'bg-gradient-to-br from-[#eef6ff] to-[#edfdf5] border border-[#0071e3]/30 shadow-sm' : 'soft-strip border border-black/[0.05]'} space-y-2.5 flex flex-col justify-between">
+                <div class="space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="flex items-center gap-1.5 flex-wrap mb-0.5">
+                        ${isTop ? '<span class="text-[10px] font-bold px-2 py-[1px] rounded-full bg-[#0071e3] text-white">1순위 추천</span>' : `<span class="text-[10px] font-semibold px-2 py-[1px] rounded-full bg-black/[0.07] text-[#424245]">${idx + 1}순위</span>`}
+                        <span class="text-[10px] font-semibold px-1.5 py-[1px] rounded bg-white/90 text-[#424245]">${cand.badge}</span>
+                      </div>
+                      <div class="font-bold text-[13.5px] text-[#1d1d1f]">${escHtml(cand.title)}</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-xs font-bold text-[#0071e3]">커버리지 ${cand.coveragePct}%</div>
+                      <div class="text-[10px] font-semibold text-emerald-700">이동 -${cand.moveReductionPct}%</div>
+                    </div>
+                  </div>
+                  <p class="text-[11px] text-[#424245] leading-relaxed m-0">${escHtml(cand.rationale)}</p>
+                  <div class="flex flex-wrap gap-1 pt-0.5">${roomChips}</div>
+                </div>
+                <div class="pt-2 hairline-t flex items-center justify-between gap-2 text-[10.5px]">
+                  <span class="text-[#6e6e73]">학급당 ${cand.minRoom}~${cand.maxRoom}명 · 단일기준 반 ${cand.pureRoomCount}/${cand.totalRooms}</span>
+                  <button type="button" onclick="exportHomeroomDraftCSV('${escJsArg(cand.id)}')" class="font-semibold text-[#0071e3] hover:underline shrink-0">원반 초안 CSV →</button>
+                </div>
+              </div>
+            `;
+          }).join('') : `<div class="col-span-full py-4 text-center text-[#86868b]">이 학기에 분석할 선택과목 데이터가 없습니다.</div>`;
+        }
+
+        const minLoad = alloc.blockActualLoads.length ? Math.min(...alloc.blockActualLoads) : 0;
+        const maxLoad = alloc.blockActualLoads.length ? Math.max(...alloc.blockActualLoads) : 0;
         const balEl = document.getElementById('blockBalanceNote');
-        if (balEl) balEl.innerText = slots.length ? `조별 예상 수강 인원 범위: ${minLoad}~${maxLoad}명` : '';
+        if (balEl) balEl.innerText = slots.length ? `조별 실제 배정 인원: ${minLoad}~${maxLoad}명${alloc.overCapSlots.length ? ` · 정원 초과 ${alloc.overCapSlots.length}반` : ''}` : '';
 
         if (!slots.length) {
           gridEl.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-[#86868b]">이 학기에 선택된 과목이 없습니다.</div>`;
         } else {
-          gridEl.innerHTML = Array.from({ length: blockCount }).map((_, bIdx) => {
-            const bLetter = BLOCK_LETTERS[bIdx] || String(bIdx + 1);
+          gridEl.innerHTML = blockDefs.map(bd => {
+            const bIdx = bd.idx;
             const bSlots = slots.filter(sl => assign[sl.id] === bIdx);
-            const bConf = ev.blockConflictCounts[bIdx] || 0;
+            const bConf = alloc.blockConflictCounts[bIdx] || 0;
+            const sameCreditBlocks = blockDefs.filter(other => other.credits === bd.credits);
+            const isSecondaryTier = tiers.length >= 2 && bd.credits !== tiers[0];
+            const tierBadgeCls = isSecondaryTier ? 'bg-fuchsia-500/10 text-fuchsia-700' : 'bg-[#0071e3]/10 text-[#005bb5]';
             return `
-              <div class="p-4 rounded-2xl ${bConf > 0 ? 'bg-rose-50/70 border border-rose-300/70' : 'soft-strip border border-black/[0.05]'} space-y-2.5">
+              <div class="p-4 rounded-2xl ${bConf > 0 ? 'bg-rose-50/70 border border-rose-300/70' : isSecondaryTier ? 'bg-fuchsia-50/45 border border-fuchsia-200/70' : 'soft-strip border border-black/[0.05]'} space-y-2.5">
                 <div class="flex items-center justify-between gap-2 pb-2 hairline-b">
                   <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-lg ${bConf > 0 ? 'bg-rose-600' : 'bg-[#1d1d1f]'} text-white text-xs font-bold grid place-items-center">${bLetter}</span>
-                    <span class="font-bold text-sm text-[#1d1d1f]">${bLetter}조 블록</span>
+                    <span class="w-6 h-6 rounded-lg ${bConf > 0 ? 'bg-rose-600' : isSecondaryTier ? 'bg-fuchsia-600' : 'bg-[#1d1d1f]'} text-white text-xs font-bold grid place-items-center">${bd.letter}</span>
+                    <span class="font-bold text-sm text-[#1d1d1f]">${bd.letter}조${bd.isArtOnly ? ' (예술)' : ''}</span>
+                    <span class="text-[10px] font-semibold px-1.5 py-[1px] rounded ${tierBadgeCls}">${bd.credits}학점</span>
                   </div>
                   <div class="flex items-center gap-1.5 text-[11px]">
-                    <span class="text-[#6e6e73] font-medium">${bSlots.length}반 · 약 ${ev.blockLoads[bIdx]}명</span>
+                    <span class="text-[#6e6e73] font-medium">${bSlots.length}반 · ${alloc.blockActualLoads[bIdx]}명</span>
                     ${bConf > 0 ? `<span class="px-1.5 py-[1px] rounded-full bg-rose-500/[0.14] text-rose-700 font-semibold text-[10px]">충돌 ${bConf}</span>` : ''}
                   </div>
                 </div>
@@ -5479,22 +6264,28 @@ function doGet(e) {
                   ${bSlots.length ? bSlots.map(sl => {
                     const info = getSubjectInfo(sl.name);
                     const grpCls = GROUP_COLORS[info.group] || 'bg-slate-500/10 text-[#6e6e73]';
+                    const actualCnt = (alloc.slotRosters[sl.id] || []).length;
+                    const isOver = actualCnt > classSize;
                     const secTag = sl.totalSections > 1 ? `<span class="text-[10px] font-semibold text-[#0071e3]">(${sl.section}/${sl.totalSections}반)</span>` : '';
+                    const moveCtrl = sameCreditBlocks.length > 1
+                      ? `<select onchange="moveBlockSlot('${escJsArg(sl.id)}', this.value)" title="같은 ${sl.credits}학점 블록 간에만 이동 가능" class="px-2 py-1 rounded-lg bg-black/[0.04] border border-black/[0.08] text-[11px] font-semibold text-[#1d1d1f] shrink-0">
+                          ${sameCreditBlocks.map(optBd => `<option value="${optBd.idx}" ${optBd.idx === bIdx ? 'selected' : ''}>${optBd.letter}조</option>`).join('')}
+                        </select>`
+                      : `<span class="px-2 py-1 rounded-lg bg-black/[0.04] text-[10.5px] font-semibold text-[#6e6e73] shrink-0" title="${sl.credits}학점 전용 단독 블록">${bd.letter}조 고정</span>`;
                     return `
-                      <div class="px-2.5 py-2 rounded-xl bg-white border border-black/[0.06] flex items-center justify-between gap-2 text-xs">
-                        <div class="min-w-0">
+                      <div class="px-2.5 py-2 rounded-xl bg-white border ${isOver ? 'border-amber-400 bg-amber-50/40' : 'border-black/[0.06]'} flex items-center justify-between gap-2 text-xs">
+                        <button type="button" onclick="openBlockSlotRosterModal('${escJsArg(sl.id)}')" class="min-w-0 text-left group flex-1" title="클릭하여 이 분반 배정 학생 명단 보기">
                           <div class="flex items-center gap-1.5">
-                            <span class="font-bold text-[#1d1d1f] truncate">${escHtml(sl.name)}</span>
+                            <span class="font-bold text-[#1d1d1f] group-hover:text-[#0071e3] group-hover:underline truncate">${escHtml(sl.name)}</span>
                             ${secTag}
                           </div>
-                          <div class="flex items-center gap-1.5 mt-0.5 text-[10px]">
+                          <div class="flex items-center gap-1.5 mt-0.5 text-[10px] flex-wrap">
                             <span class="px-1.5 py-[1px] rounded ${grpCls} font-semibold">${info.group}</span>
-                            <span class="text-[#6e6e73]">약 ${sl.approxLoad}명</span>
+                            <span class="font-semibold ${isOver ? 'text-rose-600' : 'text-[#424245]'}">${actualCnt}명</span>
+                            ${isOver ? '<span class="px-1 py-[1px] rounded bg-amber-500/[0.18] text-amber-900 font-semibold">정원초과</span>' : '<span class="text-[#86868b] group-hover:text-[#0071e3]">명단 보기 →</span>'}
                           </div>
-                        </div>
-                        <select onchange="moveBlockSlot('${escJsArg(sl.id)}', this.value)" class="px-2 py-1 rounded-lg bg-black/[0.04] border border-black/[0.08] text-[11px] font-semibold text-[#1d1d1f] shrink-0">
-                          ${Array.from({ length: blockCount }).map((__, optB) => `<option value="${optB}" ${optB === bIdx ? 'selected' : ''}>${BLOCK_LETTERS[optB]}조</option>`).join('')}
-                        </select>
+                        </button>
+                        ${moveCtrl}
                       </div>
                     `;
                   }).join('') : `<div class="py-4 text-center text-[11px] text-[#86868b]">배치된 과목 없음</div>`}
@@ -5504,18 +6295,32 @@ function doGet(e) {
           }).join('');
         }
 
+        // Bottom detail card: sync tabs (충돌 학생 점검 | 전체 학생 이동반 배정표)
+        const dTab = state.blockDetailTab || 'conflicts';
+        document.querySelectorAll('#blockDetailTabBtns button').forEach(btn => {
+          const active = btn.dataset.dtab === dTab;
+          btn.className = active
+            ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-[#1d1d1f] shadow-sm transition'
+            : 'px-3 py-1 rounded-lg text-xs font-semibold text-[#6e6e73] hover:text-[#1d1d1f] transition';
+        });
+
         const cTag = document.getElementById('blockConflictSummaryTag');
         if (cTag) {
-          cTag.className = ev.conflictStudents === 0 ? 'text-xs font-semibold text-emerald-700' : 'text-xs font-semibold text-rose-600';
-          cTag.innerText = ev.conflictStudents === 0 ? '충돌 0명 · 전원 수강 가능 ✓' : `충돌 ${ev.conflictStudents}명 (과목 조 이동으로 조정 가능)`;
+          cTag.className = alloc.conflictStudents === 0 ? 'text-xs font-semibold text-emerald-700' : 'text-xs font-semibold text-rose-600';
+          cTag.innerText = alloc.conflictStudents === 0 ? '충돌 0명 · 전원 배정 완료 ✓' : `충돌 ${alloc.conflictStudents}명 (과목 조 이동으로 조정 가능)`;
         }
+
         const cListEl = document.getElementById('blockConflictList');
+        const rWrapEl = document.getElementById('blockStudentRosterWrap');
+        if (cListEl) cListEl.classList.toggle('hidden', dTab !== 'conflicts');
+        if (rWrapEl) rWrapEl.classList.toggle('hidden', dTab !== 'roster');
+
         if (cListEl) {
-          cListEl.innerHTML = ev.conflictList.length ? ev.conflictList.map(cf => {
+          cListEl.innerHTML = alloc.conflictList.length ? alloc.conflictList.map(cf => {
             const cl = extractClassLabel(cf.stu.num);
             const reasonTxt = cf.details.length
-              ? cf.details.map(d => `${BLOCK_LETTERS[d.block]}조 [${d.courses.map(escHtml).join(' · ')}] 동시 배치`).join(' / ')
-              : `선택 과목 수 대비 가용 블록 부족 (${cf.conflicts}건)`;
+              ? cf.details.map(d => `${(blockDefs[d.block] || { letter: d.block }).letter}조 [${d.courses.map(escHtml).join(' · ')}] 동시 배치`).join(' / ')
+              : `미배정 과목: ${(cf.unmatchedCourses || []).map(escHtml).join(', ')}`;
             return `
               <div class="p-3 rounded-2xl bg-rose-50/70 border border-rose-200/70 flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -5526,36 +6331,101 @@ function doGet(e) {
                 <button type="button" onclick="loadSubmissionToStudentView(${cf.idx})" class="text-[#0071e3] hover:underline font-semibold text-[11px]">학생 설계 보기</button>
               </div>
             `;
-          }).join('') : `<div class="p-4 rounded-2xl bg-emerald-500/10 text-emerald-800 font-semibold text-center">현재 블록 편성안으로 모든 학생이 시간표 충돌 없이 희망 과목을 수강할 수 있습니다 ✓</div>`;
+          }).join('') : `<div class="p-4 rounded-2xl bg-emerald-500/10 text-emerald-800 font-semibold text-center">현재 블록 편성안으로 모든 학생이 시간표 충돌 없이 희망 과목을 수강할 수 있습니다 ✓ <button type="button" onclick="setBlockDetailTab('roster')" class="ml-2 underline text-[#005bb5]">전체 학생 배정표 보기 →</button></div>`;
+        }
+
+        if (rWrapEl) {
+          const blockHeaders = blockDefs.map(bd => `<th class="py-2 px-2 font-semibold text-center whitespace-nowrap">${bd.letter}조<span class="text-[10px] font-normal text-[#86868b] ml-0.5">(${bd.credits})</span></th>`).join('');
+          const rowsHtml = alloc.studentAllocations.map(sa => {
+            const cl = extractClassLabel(sa.stu.num);
+            const cells = blockDefs.map(bd => {
+              const sl = sa.byBlock[bd.idx];
+              if (!sl) return `<td class="py-2 px-2 text-center text-[#86868b]">-</td>`;
+              const label = sl.totalSections > 1 ? `${escHtml(sl.name)}<span class="text-[#0071e3] font-semibold">(${sl.section}반)</span>` : escHtml(sl.name);
+              return `<td class="py-2 px-2 text-center font-medium text-[#1d1d1f] whitespace-nowrap">${label}</td>`;
+            }).join('');
+            const statusPill = sa.conflicts === 0
+              ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[10px]">배정완료</span>'
+              : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[10px]" title="미배정: ${escHtml(sa.unmatchedCourses.join(', '))}">충돌 ${sa.conflicts}</span>`;
+            return `
+              <tr class="${sa.conflicts > 0 ? 'bg-rose-50/50' : 'hover:bg-slate-50/70'}">
+                <td class="py-2 pr-2 font-bold text-[#1d1d1f] whitespace-nowrap">${escHtml(sa.stu.num)} ${escHtml(sa.stu.name)} <span class="text-[10px] font-normal text-[#86868b]">${escHtml(cl)}</span></td>
+                ${cells}
+                <td class="py-2 pl-2 text-center whitespace-nowrap">${statusPill}</td>
+              </tr>
+            `;
+          }).join('');
+          rWrapEl.innerHTML = `
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="sticky top-0 bg-white/95 backdrop-blur">
+                <tr class="text-[#6e6e73] border-b border-black/[0.08]">
+                  <th class="py-2 pr-2 font-semibold">학번·성명</th>
+                  ${blockHeaders}
+                  <th class="py-2 pl-2 text-center font-semibold">상태</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-black/[0.05]">${rowsHtml}</tbody>
+            </table>
+          `;
         }
       };
 
       window.exportBlockPlanCSV = function () {
         const sem = state.blockSem || '2-1';
-        const blockCount = state.blockCountMap[sem] || getDefaultBlockCountForSem(sem);
-        const slots = buildBlockSlotsForSem(sem);
-        const assign = state.blockAssignments[sem] || {};
-        if (!slots.length) { showToast('내보낼 블록 편성 데이터가 없습니다.', true); return; }
+        const alloc = getDetailedBlockAllocation(sem);
+        if (!alloc.slots.length) { showToast('내보낼 블록 편성 데이터가 없습니다.', true); return; }
 
-        const header = ['학교명', '학기', '이동블록(조)', '교과(군)', '과목명', '분반', '예상인원', '운영학점'];
+        const header = ['학교명', '학기', '이동블록(조)', '블록시수(학점)', '교과(군)', '과목명', '분반', '실제배정인원', '분반기준', '비고'];
         const rows = [];
-        for (let b = 0; b < blockCount; b++) {
-          const bName = `${BLOCK_LETTERS[b]}조`;
-          slots.filter(sl => assign[sl.id] === b).forEach(sl => {
+        alloc.blockDefs.forEach(bd => {
+          const bName = `${bd.letter}조`;
+          alloc.slots.filter(sl => alloc.assignments[sl.id] === bd.idx).forEach(sl => {
             const info = getSubjectInfo(sl.name);
+            const actualCnt = (alloc.slotRosters[sl.id] || []).length;
+            const note = actualCnt > alloc.classSize ? `정원초과(+${actualCnt - alloc.classSize}명)` : '';
             rows.push([
-              csvSafe(state.school.schoolName), csvSafe(sem), csvSafe(bName), csvSafe(info.group),
-              csvSafe(sl.name), csvSafe(`${sl.section}/${sl.totalSections}반`), sl.approxLoad, sl.credits
+              csvSafe(state.school.schoolName), csvSafe(sem), csvSafe(bName), bd.credits, csvSafe(info.group),
+              csvSafe(sl.name), csvSafe(`${sl.section}/${sl.totalSections}반`), actualCnt, alloc.classSize, csvSafe(note)
             ].join(','));
           });
-        }
+        });
         const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url; a.download = `학점나침반_${state.school.schoolName}_${sem}_이동수업블록초안.csv`; a.click();
+        a.href = url; a.download = `학점나침반_${state.school.schoolName}_${sem}_이동수업블록편성표.csv`; a.click();
         URL.revokeObjectURL(url);
-        showToast(`${SEM_LABELS[sem]} 이동수업 블록(조) 편성표 CSV가 다운로드되었습니다.`);
+        showToast(`${SEM_LABELS[sem]} 이동수업 블록 편성표 CSV가 다운로드되었습니다.`);
+      };
+
+      window.exportStudentBlockCSV = function () {
+        const sem = state.blockSem || '2-1';
+        const alloc = getDetailedBlockAllocation(sem);
+        if (!alloc.studentAllocations.length) { showToast('내보낼 학생 배정 데이터가 없습니다.', true); return; }
+
+        const blockCols = alloc.blockDefs.map(bd => `${bd.letter}조(${bd.credits}학점)`);
+        const header = ['학교명', '학기', '반', '학번', '성명', ...blockCols, '배정상태', '미배정(충돌)과목'];
+        const rows = alloc.studentAllocations.map(sa => {
+          const blkVals = alloc.blockDefs.map(bd => {
+            const sl = sa.byBlock[bd.idx];
+            if (!sl) return csvSafe('');
+            return csvSafe(sl.totalSections > 1 ? `${sl.name}(${sl.section}반)` : sl.name);
+          });
+          return [
+            csvSafe(state.school.schoolName), csvSafe(sem), csvSafe(extractClassLabel(sa.stu.num)),
+            csvSafe(sa.stu.num), csvSafe(sa.stu.name),
+            ...blkVals,
+            csvSafe(sa.conflicts === 0 ? '배정완료' : `충돌 ${sa.conflicts}건`),
+            csvSafe((sa.unmatchedCourses || []).join(' / '))
+          ].join(',');
+        });
+        const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `학점나침반_${state.school.schoolName}_${sem}_학생별이동반배정표.csv`; a.click();
+        URL.revokeObjectURL(url);
+        showToast(`${SEM_LABELS[sem]} 학생별 이동반 배정표 CSV가 다운로드되었습니다.`);
       };
 
       window.loadSubmissionToStudentView = function (idx) {
