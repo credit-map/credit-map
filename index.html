@@ -276,6 +276,45 @@
       border-radius: 15px;
     }
 
+    /* 선택군 칸막이(한 학기 2개 이상 독립 선택군) 강조 박스 */
+    .partition-box {
+      border-radius: 18px;
+      border: 1.5px solid rgba(15, 23, 42, 0.12);
+      background: rgba(248, 250, 252, 0.86);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+      overflow: hidden;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .partition-box.part-accent-0 { border-left: 4px solid #d946ef; }
+    .partition-box.part-accent-1 { border-left: 4px solid #0071e3; }
+    .partition-box.part-accent-2 { border-left: 4px solid #0d9488; }
+    .partition-box.part-accent-3 { border-left: 4px solid #f59e0b; }
+    .partition-box.done {
+      border-color: rgba(16, 185, 129, 0.45);
+      border-left: 4px solid #10b981;
+      background: rgba(236, 253, 245, 0.34);
+    }
+    .partition-header {
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.90);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .partition-box.done .partition-header {
+      background: rgba(236, 253, 245, 0.85);
+      border-bottom-color: rgba(16, 185, 129, 0.22);
+    }
+    .partition-body {
+      padding: 14px 16px 16px;
+    }
+    .area-sub-divider {
+      border-top: 1px dashed rgba(15, 23, 42, 0.11);
+    }
+
     #printReportArea { display: none; }
     @media print {
       @page { size: A4 portrait; margin: 9mm 10mm; }
@@ -2806,19 +2845,28 @@
           `;
         };
 
+        const PARTITION_TAG_STYLES = [
+          'bg-fuchsia-500/[0.12] text-fuchsia-700',
+          'bg-[#0071e3]/[0.12] text-[#0071e3]',
+          'bg-teal-500/[0.12] text-teal-700',
+          'bg-amber-500/[0.14] text-amber-800'
+        ];
+
         container.innerHTML = displaySems.map(sem => {
           const semGroups = (state.school.groups || []).filter(g => g.sem === sem);
           const semFixedCred = (state.school.fixed[sem] || []).reduce((a, b) => a + (Number(b.credits) || 0), 0);
           const semPickedCred = val.taken.filter(t => t.sem === sem && !t.isFixed).reduce((a, b) => a + b.credits, 0);
           const nextSemIdx = allActiveSems.indexOf(sem) + 1;
           const nextSem = nextSemIdx < allActiveSems.length ? allActiveSems[nextSemIdx] : null;
+          const hasPartitions = semGroups.length >= 2;
 
           return `
             <div class="card-surface overflow-hidden">
               <div class="px-5 sm:px-6 py-4 bg-white/60 hairline-b flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-baseline gap-2.5">
+                <div class="flex flex-wrap items-center gap-2">
                   <span class="font-bold text-base sm:text-[17px] tracking-tight text-[#1d1d1f]">${SEM_LABELS[sem]}</span>
                   <span class="text-xs font-semibold text-[#0071e3]">교과 ${semFixedCred + semPickedCred}학점 <span class="text-[#6e6e73] font-normal">(지정 ${semFixedCred} + 선택 ${semPickedCred})</span></span>
+                  ${hasPartitions ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-black/[0.06] text-[#1d1d1f]">선택 칸막이 ${semGroups.length}개 구역 · 구역별 개별 선택</span>` : ''}
                 </div>
                 ${state.activeSemTab !== 'all' && nextSem ? `
                   <button onclick="setActiveSemTab('${nextSem}')" class="text-xs font-semibold px-3 py-1.5 rounded-full btn-apple-tint">
@@ -2827,11 +2875,13 @@
                 ` : ''}
               </div>
 
-              <div class="p-4 space-y-5">
-                ${semGroups.map(g => {
+              <div class="p-4 sm:p-5 ${hasPartitions ? 'space-y-4 bg-slate-100/45' : 'space-y-5'}">
+                ${semGroups.map((g, gIdx) => {
                   const gPicks = state.picks[g.id] || [];
                   const isOk = gPicks.length === g.pick;
                   const statusCls = isOk ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300';
+                  const accentIdx = gIdx % 4;
+                  const tagCls = PARTITION_TAG_STYLES[accentIdx];
 
                   const buckets = {};
                   g.courses.forEach(c => {
@@ -2841,41 +2891,67 @@
                   });
                   const presentAreas = AREA_SECTIONS.filter(sec => buckets[sec.key] && buckets[sec.key].length > 0);
                   const useSubSections = presentAreas.length >= 2;
+                  const helperText = useSubSections
+                    ? (hasPartitions ? `이 칸막이 안에서 영역 구분 없이 ${g.pick}과목 선택 · 영역별 정렬` : '영역 구분 없이 자유 선택 · 보기 편하도록 영역별 정렬')
+                    : `이 구역 안에서 ${g.pick}과목 선택`;
+
+                  const innerCardsHtml = useSubSections ? `
+                    <div class="space-y-4">
+                      ${presentAreas.map((sec, sIdx) => `
+                        <div class="${sIdx > 0 ? (hasPartitions ? 'pt-3.5 area-sub-divider' : 'pt-4 hairline-t') : ''}">
+                          <div class="flex items-center justify-between mb-2">
+                            <span class="inline-flex items-center gap-2 text-xs font-semibold text-[#424245]">
+                              <span class="w-2 h-2 rounded-full ${sec.dot}"></span>${sec.label}
+                            </span>
+                            <span class="text-[11px] font-medium text-[#86868b]">${buckets[sec.key].length}과목</span>
+                          </div>
+                          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                            ${buckets[sec.key].map(c => renderCourseCard(g, gPicks, c)).join('')}
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                      ${g.courses.map(c => renderCourseCard(g, gPicks, c)).join('')}
+                    </div>
+                  `;
+
+                  if (!hasPartitions) {
+                    return `
+                      <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                          <div class="flex items-center gap-2">
+                            <h3 class="text-sm font-bold text-[#1d1d1f] m-0">${g.title}</h3>
+                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${statusCls}">
+                              ${gPicks.length} / 택 ${g.pick} ${isOk ? '✓' : ''}
+                            </span>
+                          </div>
+                          <span class="text-[11px] text-[#86868b]">${helperText}</span>
+                        </div>
+                        ${innerCardsHtml}
+                      </div>
+                    `;
+                  }
 
                   return `
-                    <div>
-                      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                        <div class="flex items-center gap-2">
+                    <section class="partition-box ${isOk ? 'done' : `part-accent-${accentIdx}`}">
+                      <div class="partition-header">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${isOk ? 'bg-emerald-500/[0.15] text-emerald-800' : tagCls}">
+                            칸막이 ${gIdx + 1}
+                          </span>
                           <h3 class="text-sm font-bold text-[#1d1d1f] m-0">${g.title}</h3>
                           <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${statusCls}">
                             ${gPicks.length} / 택 ${g.pick} ${isOk ? '✓' : ''}
                           </span>
                         </div>
-                        <span class="text-[11px] text-[#86868b]">영역 구분 없이 자유 선택 · 보기 편하도록 영역별 정렬</span>
+                        <span class="text-[11px] font-medium text-[#6e6e73]">${helperText}</span>
                       </div>
-
-                      ${useSubSections ? `
-                        <div class="space-y-5">
-                          ${presentAreas.map((sec, sIdx) => `
-                            <div class="${sIdx > 0 ? 'pt-4 hairline-t' : ''}">
-                              <div class="flex items-center justify-between mb-2.5">
-                                <span class="inline-flex items-center gap-2 text-xs font-semibold text-[#424245]">
-                                  <span class="w-2 h-2 rounded-full ${sec.dot}"></span>${sec.label}
-                                </span>
-                                <span class="text-[11px] font-medium text-[#86868b]">${buckets[sec.key].length}과목</span>
-                              </div>
-                              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
-                                ${buckets[sec.key].map(c => renderCourseCard(g, gPicks, c)).join('')}
-                              </div>
-                            </div>
-                          `).join('')}
-                        </div>
-                      ` : `
-                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
-                          ${g.courses.map(c => renderCourseCard(g, gPicks, c)).join('')}
-                        </div>
-                      `}
-                    </div>
+                      <div class="partition-body">
+                        ${innerCardsHtml}
+                      </div>
+                    </section>
                   `;
                 }).join('')}
               </div>
