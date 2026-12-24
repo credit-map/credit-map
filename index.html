@@ -333,6 +333,14 @@
         text-align: left;
       }
       .print-table th { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-page-sheet {
+        page-break-after: always;
+        break-after: page;
+      }
+      .print-page-sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
     }
   </style>
 </head>
@@ -953,6 +961,10 @@
               </button>
               <button type="button" id="aggErrorsOnlyBtn" onclick="toggleAggErrorsOnly()" class="px-2.5 py-1.5 rounded-xl bg-black/[0.05] hover:bg-black/[0.09] text-[#424245] text-[11px] font-semibold transition">
                 오류만 보기
+              </button>
+              <button type="button" id="aggBatchPrintBtn" onclick="printBatchCounselingSheets()" class="ml-auto px-3 py-1.5 btn-apple-tint text-[11px] inline-flex items-center gap-1.5" title="현재 선택한 반·필터 조건의 학생 상담지를 1명당 A4 1페이지씩 일괄 인쇄(PDF 저장)합니다">
+                <svg class="ico" style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span id="aggBatchPrintLabel">상담지 일괄 인쇄</span>
               </button>
             </div>
             <div class="max-h-[420px] overflow-y-auto">
@@ -2036,9 +2048,9 @@
         return list;
       }
 
-      function computeMajorIntersection() {
-        const majors = state.selectedMajors.map(m => MAJOR_BY_NAME[m]).filter(Boolean);
-        const offered = getSchoolOfferedMap();
+      function computeMajorIntersection(majorNames = state.selectedMajors, sc = state.school) {
+        const majors = (majorNames || []).map(m => MAJOR_BY_NAME[m]).filter(Boolean);
+        const offered = getSchoolOfferedMap(sc);
         const countMap = {};
         majors.forEach(mObj => {
           mObj.recs.forEach(recName => {
@@ -3418,16 +3430,17 @@ function doGet(e) {
 
       window.closeInfoModal = function () { document.getElementById('infoModal').classList.remove('open'); };
 
-      window.printCounselingSheet = function () {
-        const val = validateDesign();
-        const inter = computeMajorIntersection();
-        const num = document.getElementById('stuNumInput').value.trim() || '1학년 O반 O번';
-        const name = document.getElementById('stuNameInput').value.trim() || '학생명 미입력';
-        const memo = document.getElementById('studentMemoInput').value.trim() || '(상담 시 질문 사항을 자유롭게 적어 주세요)';
-        const today = new Date().toISOString().slice(0, 10);
+      function buildCounselingSheetHTML({ num, name, majors, picks, memo, submittedAt, pageIndex = 1, totalPages = 1 }) {
+        const sc = state.school;
+        const val = validateDesign(sc, picks || {});
+        const inter = computeMajorIntersection(majors || [], sc);
+        const dispNum = String(num || '').trim() || '1학년 O반 O번';
+        const dispName = String(name || '').trim() || '학생명 미입력';
+        const dispMemo = String(memo || '').trim() || '(상담 시 질문 사항을 자유롭게 적어 주세요)';
+        const dispDate = String(submittedAt || '').trim() || new Date().toISOString().slice(0, 10);
 
         const semRows = SEMESTERS.map(sem => {
-          const fixedList = (state.school.fixed[sem] || []).map(c => `${escHtml(c.name)}(${c.credits})`).join(', ') || '-';
+          const fixedList = (sc.fixed[sem] || []).map(c => `${escHtml(c.name)}(${c.credits})`).join(', ') || '-';
           const pickList = val.taken.filter(t => t.sem === sem && !t.isFixed).map(t => `${escHtml(t.name)}(${t.credits})`).join(', ') || '-';
           const semCred = val.taken.filter(t => t.sem === sem).reduce((a, b) => a + b.credits, 0);
           return `
@@ -3440,7 +3453,6 @@ function doGet(e) {
           `;
         }).join('');
 
-        // Missing unoffered (joint curriculum) vs unpicked offered recommended courses
         const takenSet = new Set(val.taken.map(t => t.name));
         const isTakenRec = (it) => takenSet.has(it.name) || (['제2외국어', '제2외국어 회화', '제2외국어 문화', '제2외국어/한문'].includes(it.name) && getCategoryTakenMatches(it.name, val.taken).length > 0);
         const elecOfferedRecs = inter.items.filter(it => !it.isFixed && it.isOffered);
@@ -3449,7 +3461,6 @@ function doGet(e) {
         const unpickedOfferedRecs = elecOfferedRecs.filter(it => !isTakenRec(it)).slice(0, 8).map(it => `${escHtml(it.name)}${it.sems[0] ? `(${it.sems[0]})` : ''}`).join(', ') || '없음 (개설 권장과목 100% 반영)';
         const missingUnoffered = inter.items.filter(it => !it.isOffered && !it.isFixed).slice(0, 8).map(it => escHtml(it.name)).join(', ') || '없음';
 
-        // Build 2028 eval balance summary for print
         const evalSems = ['2-1', '2-2', '3-1', '3-2'];
         let tot5 = 0, totAll = 0;
         const evalSemTexts = evalSems.map(sem => {
@@ -3466,7 +3477,6 @@ function doGet(e) {
         }).join('  |  ');
         const pct5 = totAll ? Math.round((tot5 / totAll) * 100) : 0;
 
-        // Build prerequisite progression chains for print
         const takenByName = {};
         val.taken.forEach(t => {
           const idx = SEMESTERS.indexOf(t.sem);
@@ -3494,66 +3504,185 @@ function doGet(e) {
           .map(ch => ch.map(n => `${escHtml(n)}(${takenByName[n].sem})`).join(' → '))
           .join('  /  ') || '연계 트랙 없음';
 
-        document.getElementById('printReportArea').innerHTML = `
-          <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 10px; display:flex; justify-content:space-between; align-items:flex-end;">
-            <div>
-              <div style="font-size:10px; color:#475569; font-weight:700;">${escHtml(state.school.schoolName)} · ${escHtml(state.school.admissionYear)}학년도 입학생 · 2022 개정 교육과정</div>
-              <h1 style="margin:2px 0 0; font-size:18px; font-weight:900;">고교학점제 진로·선택과목 설계 상담지</h1>
+        return `
+          <div class="print-page-sheet">
+            <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 10px; display:flex; justify-content:space-between; align-items:flex-end;">
+              <div>
+                <div style="font-size:10px; color:#475569; font-weight:700;">${escHtml(sc.schoolName)} · ${escHtml(sc.admissionYear)}학년도 입학생 · 2022 개정 교육과정</div>
+                <h1 style="margin:2px 0 0; font-size:18px; font-weight:900;">고교학점제 진로·선택과목 설계 상담지</h1>
+              </div>
+              <div style="text-align:right; font-size:11px;">
+                <div><strong>학번/성명:</strong> ${escHtml(dispNum)} / ${escHtml(dispName)}</div>
+                <div><strong>작성일:</strong> ${escHtml(dispDate)}${totalPages > 1 ? ` <span style="color:#64748b; margin-left:6px;">(${pageIndex} / ${totalPages}쪽)</span>` : ''}</div>
+              </div>
             </div>
-            <div style="text-align:right; font-size:11px;">
-              <div><strong>학번/성명:</strong> ${escHtml(num)} / ${escHtml(name)}</div>
-              <div><strong>작성일:</strong> ${today}</div>
+            <table class="print-table">
+              <tr>
+                <th style="width:125px;">희망 진로 학과</th>
+                <td><strong>${(majors || []).map((m,i)=>`${i+1}지망: ${escHtml(m)}`).join('  |  ') || '미선택'}</strong></td>
+                <th style="width:115px;">졸업요건 점검</th>
+                <td style="font-weight:700;">${val.isValid ? '충족' : `보완 필요 (${val.errors.length}건)`} · 총 ${val.totalCredits}/${sc.targetTotalCredits}학점</td>
+              </tr>
+              <tr>
+                <th>개설 권장과목 반영<br/>(${recPct}% · ${recTakenCnt}/${elecOfferedRecs.length})</th>
+                <td colspan="3"><strong>미선택 개설 권장:</strong> ${unpickedOfferedRecs}</td>
+              </tr>
+              <tr>
+                <th>미개설 권장과목<br/>(공동교육과정 고려)</th>
+                <td colspan="3">${missingUnoffered}</td>
+              </tr>
+            </table>
+
+            <h3 style="margin:8px 0 4px; font-size:12.5px; font-weight:800;">1. 3개년 과목 이수 계획표</h3>
+            <table class="print-table">
+              <thead><tr><th style="text-align:center;">학년·학기</th><th>학교지정 필수 과목</th><th>학생 선택 과목</th><th style="text-align:center;">교과 학점</th></tr></thead>
+              <tbody>${semRows}</tbody>
+            </table>
+
+            <h3 style="margin:8px 0 4px; font-size:12.5px; font-weight:800;">2. 교과(군)별 학점 · 2028 내신 부담도 · 학습 위계 트랙</h3>
+            <table class="print-table">
+              <tr><th>국어</th><th>수학</th><th>영어</th><th>한국사</th><th>사회</th><th>과학</th><th>체육</th><th>예술</th><th>생활·교양</th><th>창체</th><th>총합</th></tr>
+              <tr style="text-align:center; font-weight:700;">
+                <td>${val.groupCredits['국어']}</td><td>${val.groupCredits['수학']}</td><td>${val.groupCredits['영어']}</td>
+                <td>${val.groupCredits['한국사']}</td><td>${val.groupCredits['사회']}</td><td>${val.groupCredits['과학']}</td>
+                <td>${val.groupCredits['체육']}</td><td>${val.groupCredits['예술']}</td><td>${val.groupCredits['생활·교양']}</td>
+                <td>${sc.creativeCredits}</td><td>${val.totalCredits}</td>
+              </tr>
+            </table>
+            <table class="print-table">
+              <tr><th style="width:125px;">2028 내신 5등급 비중</th><td><strong>2·3학년 5등급 ${pct5}% (${tot5}/${totAll}과목)</strong> — ${evalSemTexts}</td></tr>
+              <tr><th>전공 학습 위계 트랙</th><td>${trackStr}</td></tr>
+            </table>
+            <div style="margin-bottom:8px; font-size:10px;">
+              ${val.errors.length ? `<div style="color:#b91c1c;"><strong>[보완 필요]</strong> ${val.errors.map(escHtml).join(' / ')}</div>` : '<div style="color:#047857;"><strong>[규칙 점검]</strong> 모든 학교 선택군 및 필수 이수 학점 요건을 충족했습니다.</div>'}
+              ${val.warnings.length ? `<div style="color:#b45309; margin-top:2px;"><strong>[위계 참고]</strong> ${val.warnings.map(escHtml).join(' / ')}</div>` : ''}
             </div>
+
+            <h3 style="margin:8px 0 4px; font-size:12.5px; font-weight:800;">3. 학생 상담 메모 및 담임·진로교사 상담 기록</h3>
+            <table class="print-table">
+              <tr><th style="width:125px; height:42px;">학생 상담 메모</th><td>${escHtml(dispMemo)}</td></tr>
+              <tr><th style="height:68px;">교사 상담 의견</th><td style="color:#94a3b8;">(상담 일시: ${escHtml(sc.admissionYear || '2026')}.   .   . / 담임·진로교사 서명:                 )</td></tr>
+            </table>
           </div>
-          <table class="print-table">
-            <tr>
-              <th style="width:125px;">희망 진로 학과</th>
-              <td><strong>${state.selectedMajors.map((m,i)=>`${i+1}지망: ${escHtml(m)}`).join('  |  ') || '미선택'}</strong></td>
-              <th style="width:115px;">졸업요건 점검</th>
-              <td style="font-weight:700;">${val.isValid ? '충족' : `보완 필요 (${val.errors.length}건)`} · 총 ${val.totalCredits}/${state.school.targetTotalCredits}학점</td>
-            </tr>
-            <tr>
-              <th>개설 권장과목 반영<br/>(${recPct}% · ${recTakenCnt}/${elecOfferedRecs.length})</th>
-              <td colspan="3"><strong>미선택 개설 권장:</strong> ${unpickedOfferedRecs}</td>
-            </tr>
-            <tr>
-              <th>미개설 권장과목<br/>(공동교육과정 고려)</th>
-              <td colspan="3">${missingUnoffered}</td>
-            </tr>
-          </table>
-
-          <h3 style="margin:8px 0 4px; font-size:12.5px; font-weight:800;">1. 3개년 과목 이수 계획표</h3>
-          <table class="print-table">
-            <thead><tr><th style="text-align:center;">학년·학기</th><th>학교지정 필수 과목</th><th>학생 선택 과목</th><th style="text-align:center;">교과 학점</th></tr></thead>
-            <tbody>${semRows}</tbody>
-          </table>
-
-          <h3 style="margin:8px 0 4px; font-size:12.5px; font-weight:800;">2. 교과(군)별 학점 · 2028 내신 부담도 · 학습 위계 트랙</h3>
-          <table class="print-table">
-            <tr><th>국어</th><th>수학</th><th>영어</th><th>한국사</th><th>사회</th><th>과학</th><th>체육</th><th>예술</th><th>생활·교양</th><th>창체</th><th>총합</th></tr>
-            <tr style="text-align:center; font-weight:700;">
-              <td>${val.groupCredits['국어']}</td><td>${val.groupCredits['수학']}</td><td>${val.groupCredits['영어']}</td>
-              <td>${val.groupCredits['한국사']}</td><td>${val.groupCredits['사회']}</td><td>${val.groupCredits['과학']}</td>
-              <td>${val.groupCredits['체육']}</td><td>${val.groupCredits['예술']}</td><td>${val.groupCredits['생활·교양']}</td>
-              <td>${state.school.creativeCredits}</td><td>${val.totalCredits}</td>
-            </tr>
-          </table>
-          <table class="print-table">
-            <tr><th style="width:125px;">2028 내신 5등급 비중</th><td><strong>2·3학년 5등급 ${pct5}% (${tot5}/${totAll}과목)</strong> — ${evalSemTexts}</td></tr>
-            <tr><th>전공 학습 위계 트랙</th><td>${trackStr}</td></tr>
-          </table>
-          <div style="margin-bottom:8px; font-size:10px;">
-            ${val.errors.length ? `<div style="color:#b91c1c;"><strong>[보완 필요]</strong> ${val.errors.map(escHtml).join(' / ')}</div>` : '<div style="color:#047857;"><strong>[규칙 점검]</strong> 모든 학교 선택군 및 필수 이수 학점 요건을 충족했습니다.</div>'}
-            ${val.warnings.length ? `<div style="color:#b45309; margin-top:2px;"><strong>[위계 참고]</strong> ${val.warnings.map(escHtml).join(' / ')}</div>` : ''}
-          </div>
-
-          <h3 style="margin:8px 0 4px; font-size:12.5px; font-weight:800;">3. 학생 상담 메모 및 담임·진로교사 상담 기록</h3>
-          <table class="print-table">
-            <tr><th style="width:125px; height:42px;">학생 상담 메모</th><td>${escHtml(memo)}</td></tr>
-            <tr><th style="height:68px;">교사 상담 의견</th><td style="color:#94a3b8;">(상담 일시: 2026.   .   . / 담임·진로교사 서명:                 )</td></tr>
-          </table>
         `;
+      }
+
+      function triggerPrintWithTitle(html, pdfTitle) {
+        document.getElementById('printReportArea').innerHTML = html;
+        const prevTitle = document.title;
+        if (pdfTitle) document.title = pdfTitle;
+        const restore = () => {
+          document.title = prevTitle;
+          window.removeEventListener('afterprint', restore);
+        };
+        window.addEventListener('afterprint', restore);
+        setTimeout(restore, 4000);
         window.print();
+      }
+
+      window.printCounselingSheet = function () {
+        const num = document.getElementById('stuNumInput').value.trim();
+        const name = document.getElementById('stuNameInput').value.trim();
+        const html = buildCounselingSheetHTML({
+          num, name,
+          majors: state.selectedMajors,
+          picks: state.picks,
+          memo: document.getElementById('studentMemoInput').value.trim(),
+          submittedAt: new Date().toISOString().slice(0, 10),
+          pageIndex: 1, totalPages: 1
+        });
+        const label = [num, name].filter(Boolean).join('_') || '학생';
+        triggerPrintWithTitle(html, `학점나침반_${state.school.schoolName}_${label}_상담지`);
+      };
+
+      window.executeBatchCounselingPrint = function (targetClass = state.aggClassFilter, errorsOnly = state.aggErrorsOnly) {
+        const subs = state.submissions || [];
+        let targets = subs.map(stu => {
+          const normPicks = normalizeSubmissionPicks(state.school, stu);
+          const v = validateDesign(state.school, normPicks);
+          return { stu, normPicks, v };
+        }).filter(item => targetClass === 'all' || extractClassLabel(item.stu.num) === targetClass);
+
+        if (errorsOnly) targets = targets.filter(item => !item.v.isValid);
+        targets.sort((a, b) => String(a.stu.num || '').localeCompare(String(b.stu.num || ''), 'ko', { numeric: true }));
+
+        if (!targets.length) {
+          showToast('선택한 조건에 인쇄할 학생이 없습니다.', true);
+          return;
+        }
+
+        const total = targets.length;
+        const html = targets.map((item, idx) => buildCounselingSheetHTML({
+          num: item.stu.num,
+          name: item.stu.name,
+          majors: item.stu.majors || [],
+          picks: item.normPicks,
+          memo: item.stu.memo || '',
+          submittedAt: item.stu.submittedAt || '',
+          pageIndex: idx + 1,
+          totalPages: total
+        })).join('');
+
+        const clsTag = targetClass === 'all' ? '전체' : targetClass;
+        const errTag = errorsOnly ? '_오류학생' : '';
+        closeInfoModal();
+        showToast(`${clsTag}${errorsOnly ? ' 오류 학생' : ''} ${total}명의 상담지를 학번순으로 인쇄 준비했습니다.`);
+        triggerPrintWithTitle(html, `학점나침반_${state.school.schoolName}_${clsTag}${errTag}_상담지_${total}명`);
+      };
+
+      window.printBatchCounselingSheets = function () {
+        const subs = state.submissions || [];
+        if (!subs.length) { showToast('인쇄할 학생 데이터가 없습니다.', true); return; }
+
+        const cls = state.aggClassFilter || 'all';
+        const errOnly = Boolean(state.aggErrorsOnly);
+        const list = subs.filter(stu => {
+          if (cls !== 'all' && extractClassLabel(stu.num) !== cls) return false;
+          if (errOnly && validateDesign(state.school, normalizeSubmissionPicks(state.school, stu)).isValid) return false;
+          return true;
+        });
+
+        if (!list.length) {
+          showToast('현재 필터 조건에 해당하는 학생이 없습니다.', true);
+          return;
+        }
+
+        if (cls !== 'all' || list.length <= 35) {
+          window.executeBatchCounselingPrint(cls, errOnly);
+          return;
+        }
+
+        const classSet = [...new Set(list.map(s => extractClassLabel(s.num)))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
+        document.getElementById('infoModalHeader').innerHTML = `
+          <div>
+            <span class="text-xs font-semibold text-[#0071e3]">교사 일괄 출력 · A4 1명 1쪽 자동 분할</span>
+            <h3 class="text-lg font-bold text-[#1d1d1f] mt-0.5 mb-0">반별 상담지 일괄 인쇄 (${errOnly ? '오류 학생 ' : ''}${list.length}명)</h3>
+          </div>
+        `;
+        document.getElementById('infoModalBody').innerHTML = `
+          <p class="text-xs text-[#6e6e73] leading-relaxed m-0">
+            인쇄 창에서 <strong>[대상: PDF로 저장]</strong>을 고르면 반별 상담지 묶음 PDF로 저장하거나 프린터로 한 번에 출력할 수 있습니다. 모든 상담지는 <strong>학번순</strong>으로 자동 정렬됩니다.
+          </p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            ${classSet.map(cl => {
+              const cnt = list.filter(s => extractClassLabel(s.num) === cl).length;
+              return `
+                <button type="button" onclick="executeBatchCounselingPrint('${escJsArg(cl)}', ${errOnly ? 'true' : 'false'})"
+                        class="p-3 rounded-xl border border-black/[0.08] bg-white hover:border-[#0071e3] hover:bg-[#eef5ff]/60 text-left transition">
+                  <div class="font-bold text-xs text-[#1d1d1f]">${escHtml(cl)}</div>
+                  <div class="text-[11px] font-semibold text-[#0071e3] mt-0.5">${cnt}명 일괄 인쇄 →</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+          <div class="pt-3 hairline-t flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="closeInfoModal()" class="px-4 py-2 btn-apple-neutral text-xs">취소</button>
+            <button type="button" onclick="executeBatchCounselingPrint('all', ${errOnly ? 'true' : 'false'})" class="px-4 py-2 btn-apple-primary text-xs">
+              전체 ${list.length}명 한 번에 인쇄 (A4 ${list.length}장)
+            </button>
+          </div>
+        `;
+        document.getElementById('infoModal').classList.add('open');
       };
 
       function buildCurrentSubmissionObject() {
@@ -4858,6 +4987,15 @@ function doGet(e) {
 
         const cntTag = document.getElementById('aggStudentCountTag');
         if (cntTag) cntTag.innerText = `표시 ${filteredStudents.length}명 / 전체 ${studentRows.length}명`;
+
+        const bpLabel = document.getElementById('aggBatchPrintLabel');
+        const bpBtn = document.getElementById('aggBatchPrintBtn');
+        if (bpLabel) {
+          const clsPrefix = state.aggClassFilter === 'all' ? '반별·전체' : state.aggClassFilter;
+          const errPrefix = state.aggErrorsOnly ? ' 오류' : '';
+          bpLabel.innerText = `${clsPrefix}${errPrefix} 상담지 인쇄 (${filteredStudents.length}명)`;
+        }
+        if (bpBtn) bpBtn.disabled = filteredStudents.length === 0;
 
         document.getElementById('aggStudentTableBody').innerHTML = filteredStudents.length ? filteredStudents.map(({ stu, idx, v }) => {
           const cl = extractClassLabel(stu.num);
